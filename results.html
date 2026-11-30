@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<!-- Which Side? Copyright (c) 2026 Ken Odaro. Released 30 November 2026 under the MIT licence (see LICENSE). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#0078d4">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Which Side? Past games</title>
+<link rel="stylesheet" href="core.css">
+<style>
+.wrap{max-width:1180px}
+h1{font-size:clamp(30px,4vw,42px);margin:14px 0 4px}
+.sub{color:var(--soft);margin:0 0 18px;font-size:16px}
+.navlinks{display:flex;gap:8px;flex-wrap:wrap;margin-right:auto}
+.navlinks a,.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:2px;background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit}
+.navlinks a[aria-current=page]{background:#0078d4;border-color:#0078d4;color:#fff}
+.btn:hover,.navlinks a:hover{background:var(--grid)}
+.btn.primary{background:#0078d4;border-color:#0078d4;color:#fff}
+.btn.danger{color:var(--bad)}.btn.danger.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+table{width:100%;border-collapse:collapse;background:var(--paper);box-shadow:var(--shadow);font-size:15px}
+th,td{padding:11px 12px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--soft);font-weight:600;background:var(--bg)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr.go-row{cursor:pointer}tbody tr.go-row:hover{background:color-mix(in srgb,#0078d4 6%,var(--paper))}
+.acc{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.acc i{display:block;width:70px;height:8px;background:var(--grid);border-radius:1px;overflow:hidden}
+.acc i b{display:block;height:100%;background:#0078d4}
+.muted{color:var(--soft)}
+.warn{color:#a4262c;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:0 0 18px}
+.tile{background:var(--paper);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:2px;padding:14px 16px}
+.tile small{display:block;color:var(--soft);font-size:13px;font-weight:600}
+.tile b{display:block;font-size:30px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h2{font-size:22px;margin:26px 0 10px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.qcard{background:var(--paper);border:1px solid var(--edge);border-radius:2px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.qcard.hard{border-color:#a4262c;box-shadow:0 0 0 1px #a4262c}
+.qcard header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.qcard header b{font-size:16px}.qcard header span{font-size:13px;color:var(--soft)}
+.qcard .ask{font-size:14px;font-weight:600;line-height:1.35}
+.qcard .pic{position:relative;aspect-ratio:640/420;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:14px 14px;border:1px solid var(--grid)}
+.qcard .pic svg{position:absolute;inset:0;width:100%;height:100%}
+.qcard .pct{font-size:15px;font-weight:600}
+.dist{display:grid;gap:4px}
+.dist div{position:relative;display:flex;justify-content:space-between;gap:8px;padding:5px 8px;font-size:14px;border:1px solid var(--grid);overflow:hidden}
+.dist div i{position:absolute;inset:0 auto 0 0;background:var(--grid);z-index:0}
+.dist div span{position:relative;z-index:1}
+.dist div.right{border-color:var(--ok);color:var(--ok);font-weight:600}
+.dist div.right i{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.dist div.none{color:var(--soft);font-style:italic}
+.panel{background:var(--paper);border:1px solid var(--edge);border-radius:2px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.panel h3{margin:0 0 10px;font-size:18px}
+.fld{display:flex;flex-wrap:wrap;gap:10px}
+.fld input{min-height:44px;border:1px solid var(--edge);border-radius:2px;background:var(--bg);color:var(--ink);font:600 16px "Segoe UI",system-ui,sans-serif;padding:0 12px;flex:1 1 200px}
+.msg{min-height:1.4em;margin-top:8px;font-weight:600}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.badge2{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:2px;background:#0078d4;color:#fff;margin-left:6px}
+.empty{background:var(--paper);border:1px dashed var(--edge);padding:28px;text-align:center;color:var(--soft)}
+.search{min-height:44px;border:1px solid var(--edge);border-radius:2px;background:var(--paper);color:var(--ink);font:600 16px "Segoe UI",system-ui,sans-serif;padding:0 12px;width:min(100%,320px);margin-bottom:12px}
+/* question set editor */
+.qed{background:var(--paper);border:1px solid var(--edge);border-radius:2px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.qed header{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.qed header b{margin-right:auto;font-size:17px}
+.ib{width:40px;height:40px;display:inline-grid;place-items:center;border:1px solid var(--edge);border-radius:2px;background:var(--paper);color:var(--ink);cursor:pointer;padding:0}
+.ib:hover{background:var(--grid)}.ib:disabled{opacity:.35;cursor:default}.ib.del{color:var(--bad)}
+.qed textarea{width:100%;min-height:74px;border:1px solid var(--edge);border-radius:2px;background:var(--bg);color:var(--ink);font:600 17px "Segoe UI",system-ui,sans-serif;padding:10px 12px;resize:vertical}
+.qed label.lab{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12px 0 6px}
+.picrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.picrow img{max-height:120px;max-width:220px;border:1px solid var(--grid);background:#fff}
+.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.opts{display:grid;gap:8px}
+.optrow{display:flex;gap:8px;align-items:center}
+.optrow input[type=text]{flex:1;min-height:44px;border:1px solid var(--edge);border-radius:2px;background:var(--bg);color:var(--ink);font:600 16px "Segoe UI",system-ui,sans-serif;padding:0 12px}
+.optrow .tick{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--soft);min-width:94px;cursor:pointer}
+.optrow .tick input{width:22px;height:22px;accent-color:#107c10}
+.optrow.correct input[type=text]{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.optrow.correct .tick{color:var(--ok)}
+.typeseg{display:inline-flex;border:1px solid var(--edge);border-radius:2px;overflow:hidden}
+.typeseg button{border:0;background:var(--paper);color:var(--ink);min-height:38px;padding:0 14px;font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.typeseg button[aria-pressed=true]{background:#0078d4;color:#fff}
+.savebar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--edge);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.savebar .msg{margin:0;flex:1 1 200px}
+.titlein{width:100%;min-height:52px;border:1px solid var(--edge);border-radius:2px;background:var(--paper);color:var(--ink);font:600 22px "Segoe UI",system-ui,sans-serif;padding:0 14px;margin:4px 0 10px}
+.chk{display:inline-flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}.chk input{width:20px;height:20px}
+@media(max-width:700px){table.stack thead{display:none}table.stack tr{display:grid;padding:8px 0}table.stack td{border:0;padding:3px 12px;text-align:left}table.stack td.num{text-align:left}table.stack td::before{content:attr(data-l)': ';color:var(--soft);font-weight:600}.acc{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <nav class="navlinks">
+      <a href="host.html"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a12,12,0,0,1-12,12H69l51.52,51.51a12,12,0,0,1-17,17l-72-72a12,12,0,0,1,0-17l72-72a12,12,0,0,1,17,17L69,116H216A12,12,0,0,1,228,128Z"/></svg> Back to games</a>
+      <a href="#games" id="navGames"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,196h-4V40a12,12,0,0,0-12-12H152a12,12,0,0,0-12,12V76H96A12,12,0,0,0,84,88v36H48a12,12,0,0,0-12,12v60H32a12,12,0,0,0,0,24H224a12,12,0,0,0,0-24ZM164,52h32V196H164Zm-56,48h32v96H108ZM60,148H84v48H60Z"/></svg> Past games</a>
+      <a href="#sets" id="navSets"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z"/></svg> My questions</a>
+      <a href="#settings" id="navSettings"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,76a52,52,0,1,0,52,52A52.06,52.06,0,0,0,128,76Zm0,80a28,28,0,1,1,28-28A28,28,0,0,1,128,156Zm92-27.21v-1.58l14-17.51a12,12,0,0,0,2.23-10.59A111.75,111.75,0,0,0,225,71.89,12,12,0,0,0,215.89,66L193.61,63.5l-1.11-1.11L190,40.1A12,12,0,0,0,184.11,31a111.67,111.67,0,0,0-27.23-11.27A12,12,0,0,0,146.3,22L128.79,36h-1.58L109.7,22a12,12,0,0,0-10.59-2.23A111.75,111.75,0,0,0,71.89,31.05,12,12,0,0,0,66,40.11L63.5,62.39,62.39,63.5,40.1,66A12,12,0,0,0,31,71.89,111.67,111.67,0,0,0,19.77,99.12,12,12,0,0,0,22,109.7l14,17.51v1.58L22,146.3a12,12,0,0,0-2.23,10.59,111.75,111.75,0,0,0,11.29,27.22A12,12,0,0,0,40.11,190l22.28,2.48,1.11,1.11L66,215.9A12,12,0,0,0,71.89,225a111.67,111.67,0,0,0,27.23,11.27A12,12,0,0,0,109.7,234l17.51-14h1.58l17.51,14a12,12,0,0,0,10.59,2.23A111.75,111.75,0,0,0,184.11,225a12,12,0,0,0,5.91-9.06l2.48-22.28,1.11-1.11L215.9,190a12,12,0,0,0,9.06-5.91,111.67,111.67,0,0,0,11.27-27.23A12,12,0,0,0,234,146.3Zm-24.12-4.89a70.1,70.1,0,0,1,0,8.2,12,12,0,0,0,2.61,8.22l12.84,16.05A86.47,86.47,0,0,1,207,166.86l-20.43,2.27a12,12,0,0,0-7.65,4,69,69,0,0,1-5.8,5.8,12,12,0,0,0-4,7.65L166.86,207a86.47,86.47,0,0,1-10.49,4.35l-16.05-12.85a12,12,0,0,0-7.5-2.62c-.24,0-.48,0-.72,0a70.1,70.1,0,0,1-8.2,0,12.06,12.06,0,0,0-8.22,2.6L99.63,211.33A86.47,86.47,0,0,1,89.14,207l-2.27-20.43a12,12,0,0,0-4-7.65,69,69,0,0,1-5.8-5.8,12,12,0,0,0-7.65-4L49,166.86a86.47,86.47,0,0,1-4.35-10.49l12.84-16.05a12,12,0,0,0,2.61-8.22,70.1,70.1,0,0,1,0-8.2,12,12,0,0,0-2.61-8.22L44.67,99.63A86.47,86.47,0,0,1,49,89.14l20.43-2.27a12,12,0,0,0,7.65-4,69,69,0,0,1,5.8-5.8,12,12,0,0,0,4-7.65L89.14,49a86.47,86.47,0,0,1,10.49-4.35l16.05,12.85a12.06,12.06,0,0,0,8.22,2.6,70.1,70.1,0,0,1,8.2,0,12,12,0,0,0,8.22-2.6l16.05-12.85A86.47,86.47,0,0,1,166.86,49l2.27,20.43a12,12,0,0,0,4,7.65,69,69,0,0,1,5.8,5.8,12,12,0,0,0,7.65,4L207,89.14a86.47,86.47,0,0,1,4.35,10.49l-12.84,16.05A12,12,0,0,0,195.88,123.9Z"/></svg> Settings</a>
+    </nav>
+    <span class="pill" id="who"></span>
+    <button class="iconbtn" id="logout" aria-label="Log out" title="Log out"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M124,216a12,12,0,0,1-12,12H48a12,12,0,0,1-12-12V40A12,12,0,0,1,48,28h64a12,12,0,0,1,0,24H60V204h52A12,12,0,0,1,124,216Zm108.49-96.49-40-40a12,12,0,0,0-17,17L195,116H112a12,12,0,0,0,0,24h83l-19.52,19.51a12,12,0,0,0,17,17l40-40A12,12,0,0,0,232.49,119.51Z"/></svg></button>
+  </div>
+  <main id="view" aria-live="polite"></main>
+  <footer class="credit">Which Side? v1.0 · Made by Ken Odaro · © 2026 · Free to use under the MIT licence</footer>
+</div>
+<script src="core.js?v=4"></script>
+<script>
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+{
+  let optionsFor2 = function(q) {
+    if (q.kind === "tap") return [["h", "The hypotenuse"], ["ab", "A shorter side"], ...q.view.alt ? [["alt", "The dashed line"]] : []];
+    return q.options;
+  }, drawEditor2 = function(focus) {
+    document.title = "Which Side? " + (ED.title || "New question set");
+    const V = $("view"), n = ED.questions.length;
+    V.innerHTML = '<p style="margin:14px 0 0"><a href="#sets" class="btn">'.concat(IC_BACK, " My questions</a></p>\n    <h1>").concat(ED.id ? "Edit question set" : "New question set", '</h1>\n    <input class="titlein" id="etitle" maxlength="60" placeholder="Set title, e.g. Pythagoras warm-up" value="').concat(esc(ED.title), '" aria-label="Set title">\n    <label class="chk"><input type="checkbox" id="eshared" ').concat(ED.shared ? "checked" : "", "> Let other teachers play this set</label>\n    <h2>").concat(n, " question").concat(n === 1 ? "" : "s", '</h2>\n    <div id="qlist">').concat(ED.questions.map((q, i) => '<section class="qed" data-i="'.concat(i, '">\n      <header><b>Question ').concat(i + 1, '</b>\n        <button class="ib" data-act="up" ').concat(i === 0 ? "disabled" : "", ' aria-label="Move up">').concat(IC_UP, '</button>\n        <button class="ib" data-act="down" ').concat(i === n - 1 ? "disabled" : "", ' aria-label="Move down">').concat(IC_DOWN, '</button>\n        <button class="ib" data-act="dup" aria-label="Duplicate question">').concat(IC_COPY, '</button>\n        <button class="ib del" data-act="del" ').concat(n === 1 ? "disabled" : "", ' aria-label="Delete question">').concat(IC_TRASH, '</button></header>\n      <textarea data-f="q" maxlength="300" placeholder="Type the question (or just add a picture)" aria-label="Question ').concat(i + 1, ' text">').concat(esc(q.q), '</textarea>\n      <label class="lab">Picture (optional)</label>\n      <div class="picrow">').concat(q.img ? '<img src="'.concat(esc(q.img), '" alt="Picture for question ').concat(i + 1, '"><button class="btn danger" data-act="rmimg">').concat(IC_TRASH, " Remove picture</button>") : '<span class="btn filebtn">'.concat(IC_IMG, ' Add a picture<input type="file" accept="image/*" data-act="img" aria-label="Add a picture to question ').concat(i + 1, '"></span><span class="muted" style="font-size:13px">Photos and screenshots are shrunk automatically.</span>'), '</div>\n      <label class="lab">Answers</label>\n      <div class="typeseg" role="group" aria-label="Answer type"><button data-act="mc" aria-pressed="').concat(!q.tf, '">Multiple choice</button><button data-act="tf" aria-pressed="').concat(q.tf, '">True or false</button></div>\n      <div class="opts" style="margin-top:10px">').concat(q.opts.map((o, k) => '<div class="optrow'.concat(q.ans === k ? " correct" : "", '">\n        <label class="tick"><input type="radio" name="c').concat(i, '" data-act="ans" data-k="').concat(k, '" ').concat(q.ans === k ? "checked" : "", ">").concat(q.ans === k ? "Correct" : "Correct?", '</label>\n        <input type="text" data-f="opt" data-k="').concat(k, '" maxlength="80" value="').concat(esc(o), '" placeholder="Answer ').concat(k + 1, '" ').concat(q.tf ? "readonly" : "", ' aria-label="Question ').concat(i + 1, " answer ").concat(k + 1, '">\n        ').concat(!q.tf && q.opts.length > 2 ? '<button class="ib del" data-act="rmopt" data-k="'.concat(k, '" aria-label="Remove answer ').concat(k + 1, '">').concat(IC_TRASH, "</button>") : "", "</div>")).join(""), "</div>\n      ").concat(!q.tf && q.opts.length < 4 ? '<p style="margin:10px 0 0"><button class="btn" data-act="addopt">'.concat(IC_PLUS, " Add an answer</button></p>") : "", "\n    </section>")).join(""), '</div>\n    <p><button class="btn" id="addq">').concat(IC_PLUS, ' Add a question</button></p>\n    <div class="savebar"><button class="btn primary" id="save">').concat(IC_SAVE, " Save set</button>").concat(ED.id ? '<a class="btn" href="host.html?set='.concat(esc(ED.id), '" id="playit">').concat(IC_PLAY, ' Play</a><button class="btn danger" id="delset">').concat(IC_TRASH, " Delete set</button>") : "", '<div class="msg" id="emsg"></div></div>');
+    $("etitle").oninput = (e) => {
+      ED.title = e.target.value;
+      dirty = true;
+    };
+    $("eshared").onchange = (e) => {
+      ED.shared = e.target.checked;
+      dirty = true;
+    };
+    $("addq").onclick = () => {
+      ED.questions.push(blankQ());
+      dirty = true;
+      drawEditor2(ED.questions.length - 1);
+    };
+    const L = $("qlist");
+    L.addEventListener("input", (e) => {
+      const sec = e.target.closest(".qed");
+      if (!sec) return;
+      const q = ED.questions[+sec.dataset.i];
+      if (e.target.dataset.f === "q") q.q = e.target.value;
+      else if (e.target.dataset.f === "opt") q.opts[+e.target.dataset.k] = e.target.value;
+      dirty = true;
+    });
+    L.addEventListener("change", async (e) => {
+      const el = e.target, sec = el.closest(".qed");
+      if (!sec) return;
+      const i = +sec.dataset.i, q = ED.questions[i];
+      if (el.dataset.act === "ans") {
+        q.ans = +el.dataset.k;
+        dirty = true;
+        drawEditor2();
+      }
+      if (el.dataset.act === "img" && el.files[0]) {
+        try {
+          q.img = await shrink2(el.files[0]);
+          dirty = true;
+          drawEditor2();
+        } catch (err) {
+          msg2(err.message, true);
+        }
+      }
+    });
+    L.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-act]");
+      if (!b) return;
+      const sec = b.closest(".qed"), i = +sec.dataset.i, q = ED.questions[i], Q = ED.questions;
+      const act = b.dataset.act;
+      if (act === "up" && i > 0) [Q[i - 1], Q[i]] = [Q[i], Q[i - 1]];
+      else if (act === "down" && i < Q.length - 1) [Q[i + 1], Q[i]] = [Q[i], Q[i + 1]];
+      else if (act === "dup") Q.splice(i + 1, 0, JSON.parse(JSON.stringify(q)));
+      else if (act === "del") {
+        if (Q.length > 1) Q.splice(i, 1);
+      } else if (act === "rmimg") q.img = "";
+      else if (act === "addopt" && q.opts.length < 4) q.opts.push("");
+      else if (act === "rmopt") {
+        const k = +b.dataset.k;
+        q.opts.splice(k, 1);
+        if (q.ans >= q.opts.length || q.ans === k) q.ans = 0;
+      } else if (act === "tf") {
+        if (!q.tf) {
+          q.tf = true;
+          q.opts = ["True", "False"];
+          if (q.ans > 1) q.ans = 0;
+        }
+      } else if (act === "mc") {
+        if (q.tf) {
+          q.tf = false;
+          q.opts = ["", ""];
+        }
+      } else return;
+      dirty = true;
+      drawEditor2();
+    });
+    $("save").onclick = save;
+    if ($("delset")) $("delset").onclick = async () => {
+      const b = $("delset");
+      if (!b.classList.contains("armed")) {
+        b.classList.add("armed");
+        b.innerHTML = IC_TRASH + " Click again to delete";
+        setTimeout(() => {
+          if (b.isConnected) {
+            b.classList.remove("armed");
+            b.innerHTML = IC_TRASH + " Delete set";
+          }
+        }, 4e3);
+        return;
+      }
+      try {
+        await api({ a: "delete_set", id: ED.id });
+        dirty = false;
+        location.hash = "sets";
+      } catch (err) {
+        msg2(err.message, true);
+      }
+    };
+    if ($("playit")) $("playit").addEventListener("click", (e) => {
+      if (dirty) {
+        e.preventDefault();
+        msg2("Save your changes first, then play.", true);
+      }
+    });
+    if (focus != null) {
+      const t = L.querySelector('.qed[data-i="'.concat(focus, '"] textarea'));
+      if (t) {
+        t.focus();
+        t.scrollIntoView({ block: "center" });
+      }
+    }
+  }, msg2 = function(t, bad) {
+    const m = $("emsg");
+    if (!m) return;
+    m.className = "msg " + (bad ? "bad" : "ok");
+    m.textContent = t;
+  }, shrink2 = function(file) {
+    return new Promise((res, rej) => {
+      if (!/^image\//.test(file.type)) {
+        rej(new Error("That file is not a picture."));
+        return;
+      }
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        for (const [max, qual] of [[1100, 0.82], [900, 0.75], [700, 0.7], [520, 0.65]]) {
+          const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+          c.width = Math.round(img.width * k);
+          c.height = Math.round(img.height * k);
+          const x = c.getContext("2d");
+          x.fillStyle = "#fff";
+          x.fillRect(0, 0, c.width, c.height);
+          x.drawImage(img, 0, 0, c.width, c.height);
+          const d = c.toDataURL("image/jpeg", qual);
+          if (d.length < 42e4) {
+            res(d);
+            return;
+          }
+        }
+        rej(new Error("That picture is too detailed to use. Try a smaller one."));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        rej(new Error("That picture could not be opened."));
+      };
+      img.src = url;
+    });
+  };
+  var optionsFor = optionsFor2, drawEditor = drawEditor2, msg = msg2, shrink = shrink2;
+  const { MODES, TYPE_NAMES, draw, question, $ } = WS;
+  const IC_EDIT = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z"/></svg>', IC_PLAY = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></svg>', IC_PLUS = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></svg>', IC_UP = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,168.49a12,12,0,0,1-17,0L128,97,56.49,168.49a12,12,0,0,1-17-17l80-80a12,12,0,0,1,17,0l80,80A12,12,0,0,1,216.49,168.49Z"/></svg>', IC_DOWN = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z"/></svg>', IC_COPY = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z"/></svg>', IC_IMG = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M144,96a16,16,0,1,1,16,16A16,16,0,0,1,144,96Zm92-40V200a20,20,0,0,1-20,20H40a20,20,0,0,1-20-20V56A20,20,0,0,1,40,36H216A20,20,0,0,1,236,56ZM44,60v79.72l33.86-33.86a20,20,0,0,1,28.28,0L147.31,147l17.18-17.17a20,20,0,0,1,28.28,0L212,149.09V60Zm0,136H162.34L92,125.66l-48,48Zm168,0V183l-33.37-33.37L164.28,164l32,32Z"/></svg>', IC_SAVE = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M222.14,69.17,186.83,33.86A19.86,19.86,0,0,0,172.69,28H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V83.31A19.86,19.86,0,0,0,222.14,69.17ZM164,204H92V160h72Zm40,0H188V156a20,20,0,0,0-20-20H88a20,20,0,0,0-20,20v48H52V52H171l33,33ZM164,84a12,12,0,0,1-12,12H96a12,12,0,0,1,0-24h56A12,12,0,0,1,164,84Z"/></svg>';
+  const IC_TRASH = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"/></svg>', IC_DL = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z"/></svg>', IC_BACK = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a12,12,0,0,1-12,12H69l51.52,51.51a12,12,0,0,1-17,17l-72-72a12,12,0,0,1,0-17l72-72a12,12,0,0,1,17,17L69,116H216A12,12,0,0,1,228,128Z"/></svg>', IC_ADD = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M256,136a12,12,0,0,1-12,12h-8v8a12,12,0,0,1-24,0v-8h-8a12,12,0,0,1,0-24h8v-8a12,12,0,0,1,24,0v8h8A12,12,0,0,1,256,136Zm-54.81,56.28a12,12,0,1,1-18.38,15.44C169.12,191.42,145,172,108,172c-28.89,0-55.46,12.68-74.81,35.72a12,12,0,0,1-18.38-15.44A124.08,124.08,0,0,1,63.5,156.53a72,72,0,1,1,89,0A124,124,0,0,1,201.19,192.28ZM108,148a48,48,0,1,0-48-48A48.05,48.05,0,0,0,108,148Z"/></svg>';
+  const csvCell = (c) => {
+    let s = String(c == null ? "" : c);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"'.concat(s.replace(/"/g, '""'), '"');
+  };
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  async function api(body) {
+    const r = await fetch("api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    let j;
+    try {
+      j = JSON.parse(await r.text());
+    } catch (e) {
+      j = { error: "The server sent back something unexpected." };
+    }
+    if (r.status === 401) {
+      location.replace("index.html");
+      throw new Error("Logged out");
+    }
+    if (j.error) throw new Error(j.error);
+    return j;
+  }
+  const when = (t) => new Date(t * 1e3).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const modeName = (m) => m === "custom" ? "Your questions" : (MODES[m] || {}).name || m;
+  let ME = null, GAMES = null;
+  async function route() {
+    const h = location.hash.slice(1);
+    const cur = (el, on) => on ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current");
+    const inSets = h === "sets" || h.startsWith("set-");
+    cur($("navGames"), h !== "settings" && !inSets);
+    cur($("navSets"), inSets);
+    cur($("navSettings"), h === "settings");
+    if (dirty && !h.startsWith("set-")) {
+      if (!confirm("You have unsaved changes to this question set. Leave without saving?")) {
+        history.replaceState(null, "", "#" + curHash);
+        return;
+      }
+      dirty = false;
+    }
+    curHash = h;
+    if (h === "settings") return settings();
+    if (h === "sets") return sets();
+    if (h.startsWith("set-")) return editor(h.slice(4));
+    if (h.startsWith("game-")) return detail(h.slice(5));
+    return list();
+  }
+  addEventListener("hashchange", route);
+  async function list() {
+    document.title = "Which Side? Past games";
+    const V = $("view");
+    V.innerHTML = '<p class="muted">Loading\u2026</p>';
+    try {
+      GAMES = await api({ a: "games" });
+    } catch (e) {
+      V.innerHTML = '<p class="warn">'.concat(esc(e.message), "</p>");
+      return;
+    }
+    const g = GAMES.games, admin = GAMES.admin;
+    V.innerHTML = '<h1>Past games</h1><p class="sub">Every game that reached at least one question is kept here, until you delete it or it reaches the time limit set in Settings.'.concat(admin ? " As the main teacher you can see everyone's games." : "", "</p>\n    ").concat(g.length ? '<input class="search" id="q" placeholder="Search by class, level or student" aria-label="Search past games">\n    <table class="stack"><thead><tr><th>Date</th><th>Class</th><th>Level</th>'.concat(admin ? "<th>Teacher</th>" : "", '<th class="num">Players</th><th class="num">Questions</th><th class="num">Class accuracy</th><th class="num">Didn\'t answer</th></tr></thead>\n    <tbody id="rows"></tbody></table>') : '<div class="empty">No finished games yet. A game appears here once it reaches the final results, or when you close it after at least one question.</div>');
+    if (!g.length) return;
+    const paint = (f) => {
+      const t = (f || "").toLowerCase();
+      $("rows").innerHTML = g.filter((x) => !t || [x.label, modeName(x.mode), x.owner, x.top].join(" ").toLowerCase().includes(t)).map((x) => '<tr class="go-row" data-id="'.concat(esc(x.id), '" tabindex="0">\n      <td data-l="Date">').concat(esc(when(x.created)), '</td><td data-l="Class">').concat(x.label ? esc(x.label) : '<span class="muted">No class name</span>', '</td><td data-l="Level">').concat(esc(modeName(x.mode)), "</td>\n      ").concat(admin ? '<td data-l="Teacher">'.concat(esc(x.owner), "</td>") : "", '<td class="num" data-l="Players">').concat(x.players, '</td><td class="num" data-l="Questions">').concat(x.played, " of ").concat(x.n, '</td>\n      <td class="num" data-l="Class accuracy"><span class="acc">').concat(x.accuracy, '%<i><b style="width:').concat(x.accuracy, '%"></b></i></span></td>\n      <td class="num ').concat(x.silent ? "warn" : "", '" data-l="Didn\'t answer">').concat(x.silent, "</td></tr>")).join("") || '<tr><td colspan="8" class="muted">Nothing matches that search.</td></tr>';
+    };
+    paint("");
+    $("q").addEventListener("input", (e) => paint(e.target.value));
+    const open = (e) => {
+      const r = e.target.closest("tr.go-row");
+      if (r) location.hash = "game-" + r.dataset.id;
+    };
+    $("rows").addEventListener("click", open);
+    $("rows").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") open(e);
+    });
+  }
+  async function detail(id) {
+    const V = $("view");
+    V.innerHTML = '<p class="muted">Loading\u2026</p>';
+    let g;
+    try {
+      g = await api({ a: "game", id });
+    } catch (e) {
+      V.innerHTML = '<p class="warn">'.concat(esc(e.message), '</p><p><a href="#games">Back to past games</a></p>');
+      return;
+    }
+    document.title = "Which Side? " + (g.label || g.setTitle || modeName(g.mode));
+    const P = g.players, np = P.length, played = g.played;
+    const ansOf = (p, i) => p.ans && p.ans[i] ? p.ans[i] : null;
+    const Q = [];
+    for (let i = 0; i < played; i++) {
+      const q = question(g.mode, g.seed, i, g.n, g.qs ? g.qs[i] : null), right = q.kind === "tap" ? "h" : q.answer, d = {};
+      let answered = 0, ok = 0;
+      for (const p of P) {
+        const a = ansOf(p, i);
+        if (!a) continue;
+        answered++;
+        if (a.ok) ok++;
+        let v = a.v;
+        if (q.kind === "tap" && (v === "a" || v === "b")) v = "ab";
+        d[v] = (d[v] || 0) + 1;
+      }
+      Q.push({ i, q, right, d, answered, ok, pct: np ? Math.round(100 * ok / np) : 0 });
+    }
+    const hard = Q.length ? Q.reduce((a, b) => b.pct < a.pct ? b : a) : null;
+    const silent = P.filter((p) => !Object.keys(p.ans || {}).length);
+    const acc = np && played ? Math.round(100 * P.reduce((s, p) => s + p.correct, 0) / (np * played)) : 0;
+    const wrongTally = {};
+    for (const x of Q) {
+      const opts = optionsFor2(x.q);
+      for (const [v, c] of Object.entries(x.d)) if (v !== x.right) {
+        const lab = (opts.find((o) => o[0] === v) || [v, v])[1];
+        wrongTally[lab] = (wrongTally[lab] || 0) + c;
+      }
+    }
+    const topWrong = Object.entries(wrongTally).sort((a, b) => b[1] - a[1])[0];
+    V.innerHTML = '<p style="margin:14px 0 0"><a href="#games" class="btn">'.concat(IC_BACK, " All past games</a></p>\n    <h1>").concat(esc(g.label || g.setTitle || modeName(g.mode)), '</h1>\n    <p class="sub">').concat(esc(when(g.created)), " \xB7 ").concat(esc(g.mode === "custom" ? "Your questions" + (g.setTitle && g.label ? ": " + g.setTitle : "") : modeName(g.mode)), " \xB7 ").concat(played, " of ").concat(g.n, " questions played \xB7 ").concat(g.timer, "s each").concat(ME && ME.admin ? " \xB7 run by " + esc(g.owner) : "", '</p>\n    <div class="tiles">\n      <div class="tile"><small>Players</small><b>').concat(np, '</b></div>\n      <div class="tile"><small>Class accuracy</small><b>').concat(acc, '%</b><span>of all answers that could have been given</span></div>\n      <div class="tile"><small>Hardest question</small><b>').concat(hard ? "Q" + (hard.i + 1) : "None", "</b><span>").concat(hard ? hard.pct + "% got it right" : "", '</span></div>\n      <div class="tile"><small>Most common wrong answer</small><b style="font-size:20px">').concat(topWrong ? esc(topWrong[0]) : "None", "</b><span>").concat(topWrong ? topWrong[1] + " times" : "", '</span></div>\n      <div class="tile"><small>Joined but never answered</small><b class="').concat(silent.length ? "warn" : "", '">').concat(silent.length, "</b><span>").concat(silent.length ? esc(silent.map((p) => p.name).join(", ")) : "Everyone took part", '</span></div>\n    </div>\n    <div class="row"><button class="btn primary" id="csv">').concat(IC_DL, ' Download CSV</button><button class="btn danger" id="del">').concat(IC_TRASH, ' Delete this game</button></div>\n    <h2>Question by question</h2>\n    <div class="qgrid">').concat(Q.map((x) => {
+      const opts = optionsFor2(x.q);
+      return '<article class="qcard'.concat(hard && x.i === hard.i && Q.length > 1 ? " hard" : "", '">\n      <header><b>Q').concat(x.i + 1, "</b><span>").concat(esc(TYPE_NAMES[x.q.type] || "")).concat(hard && x.i === hard.i && Q.length > 1 ? " \xB7 hardest" : "", '</span></header>\n      <div class="ask">').concat(esc(x.q.ask), "</div>\n      ").concat(x.q.custom ? x.q.img ? '<div class="muted" style="font-size:13px">This question had a picture.</div>' : "" : '<div class="pic"><svg viewBox="0 0 640 420" role="img" aria-label="Question '.concat(x.i + 1, ' diagram with the answer marked">').concat(draw(x.q.t, __spreadValues({}, x.q.reveal)), "</svg></div>"), '\n      <div class="pct">').concat(x.ok, " of ").concat(np, " right (").concat(x.pct, '%)</div>\n      <div class="dist">').concat(opts.map(([v, t]) => {
+        const c = x.d[v] || 0;
+        return '<div class="'.concat(v === x.right ? "right" : "", '"><i style="width:').concat(np ? c / np * 100 : 0, '%"></i><span>').concat(esc(t), "</span><span>").concat(c, "</span></div>");
+      }).join(""), '\n        <div class="none"><i style="width:').concat(np ? (np - x.answered) / np * 100 : 0, '%"></i><span>No answer</span><span>').concat(np - x.answered, "</span></div></div>\n    </article>");
+    }).join(""), '</div>\n    <h2>Students</h2>\n    <table class="stack"><thead><tr><th class="num">Rank</th><th>Name</th><th class="num">Score</th><th class="num">Correct</th><th class="num">Answered</th><th>Note</th></tr></thead><tbody>\n    ').concat(P.map((p, k) => {
+      const n = Object.keys(p.ans || {}).length;
+      return '<tr><td class="num" data-l="Rank">'.concat(k + 1, '</td><td data-l="Name">').concat(esc(p.name), '</td><td class="num" data-l="Score">').concat(p.score, '</td><td class="num" data-l="Correct">').concat(p.correct, " of ").concat(played, '</td><td class="num" data-l="Answered">').concat(n, " of ").concat(played, '</td>\n      <td data-l="Note" class="').concat(n === 0 ? "warn" : "", '">').concat(n === 0 ? "Never answered" : n < played ? "Missed " + (played - n) : p.correct === played ? "Full marks" : "", "</td></tr>");
+    }).join(""), "\n    </tbody></table>");
+    $("csv").onclick = () => {
+      const types = Q.map((x) => TYPE_NAMES[x.q.type] || "");
+      const head = ["Rank", "Name", "Score", "Correct", "Answered", ...types.map((t, i) => "Q".concat(i + 1, " ").concat(t))];
+      const rows = P.map((p, k) => [k + 1, p.name, p.score, p.correct, Object.keys(p.ans || {}).length, ...Q.map((x) => {
+        const a2 = ansOf(p, x.i);
+        return a2 ? a2.ok ? "correct" : "wrong" : "no answer";
+      })]);
+      const csv = [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "which-side-".concat(new Date(g.created * 1e3).toISOString().slice(0, 10), "-").concat((g.label || g.mode).replace(/[^\w-]+/g, "-"), ".csv");
+      a.click();
+    };
+    const del = $("del");
+    del.onclick = async () => {
+      if (!del.classList.contains("armed")) {
+        del.classList.add("armed");
+        del.innerHTML = IC_TRASH + " Click again to delete for good";
+        setTimeout(() => {
+          del.classList.remove("armed");
+          del.innerHTML = IC_TRASH + " Delete this game";
+        }, 4e3);
+        return;
+      }
+      try {
+        await api({ a: "delete_game", id: g.id });
+        location.hash = "games";
+      } catch (e) {
+        del.textContent = e.message;
+      }
+    };
+  }
+  let dirty = false;
+  let curHash = "";
+  addEventListener("beforeunload", (e) => {
+    if (dirty) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+  async function sets() {
+    document.title = "Which Side? My questions";
+    const V = $("view");
+    V.innerHTML = '<p class="muted">Loading\u2026</p>';
+    let d;
+    try {
+      d = await api({ a: "sets" });
+    } catch (e) {
+      V.innerHTML = '<p class="warn">'.concat(esc(e.message), "</p>");
+      return;
+    }
+    const mine = d.sets.filter((x) => x.mine), theirs = d.sets.filter((x) => !x.mine);
+    const rows = (l) => l.map((x) => '<tr><td data-l="Title"><b>'.concat(esc(x.title), "</b>").concat(x.mine && x.shared ? '<span class="badge2">Shared</span>' : "", '</td>\n      <td class="num" data-l="Questions">').concat(x.count, '</td><td class="num" data-l="Pictures">').concat(x.pics, "</td>\n      ").concat(x.mine ? "" : '<td data-l="By">'.concat(esc(x.owner), "</td>"), '<td data-l="Updated">').concat(esc(when(x.updated)), '</td>\n      <td class="num"><span class="row" style="justify-content:flex-end">').concat(x.mine ? '<a class="btn" href="#set-'.concat(esc(x.id), '">').concat(IC_EDIT, " Edit</a>") : "", '<a class="btn primary" href="host.html?set=').concat(esc(x.id), '">').concat(IC_PLAY, " Play</a></span></td></tr>")).join("");
+    V.innerHTML = '<h1>My questions</h1><p class="sub">Write your own questions with 2 to 4 answers, or true or false, and an optional picture. Play a set from the games screen like any level.</p>\n    <p><a class="btn primary" href="#set-new">'.concat(IC_PLUS, " New question set</a></p>\n    ").concat(mine.length ? '<table class="stack"><thead><tr><th>Title</th><th class="num">Questions</th><th class="num">Pictures</th><th>Updated</th><th></th></tr></thead><tbody>'.concat(rows(mine), "</tbody></table>") : '<div class="empty">You haven\'t made a question set yet. Click "New question set" to start.</div>', "\n    ").concat(theirs.length ? '<h2>Shared by other teachers</h2><table class="stack"><thead><tr><th>Title</th><th class="num">Questions</th><th class="num">Pictures</th><th>By</th><th>Updated</th><th></th></tr></thead><tbody>'.concat(rows(theirs), "</tbody></table>") : "");
+  }
+  let ED = null;
+  const blankQ = () => ({ q: "", opts: ["", ""], ans: 0, img: "", tf: false });
+  async function editor(id) {
+    const V = $("view");
+    if (id === "new") {
+      ED = { id: "", title: "", shared: false, questions: [blankQ()] };
+    } else {
+      V.innerHTML = '<p class="muted">Loading\u2026</p>';
+      try {
+        const r = await api({ a: "set", id });
+        if (!r.mine) {
+          location.hash = "sets";
+          return;
+        }
+        ED = { id: r.id, title: r.title, shared: !!r.shared, questions: r.questions.map((q) => __spreadProps(__spreadValues({}, q), { tf: q.opts.length === 2 && q.opts[0] === "True" && q.opts[1] === "False" })) };
+      } catch (e) {
+        V.innerHTML = '<p class="warn">'.concat(esc(e.message), "</p>");
+        return;
+      }
+    }
+    dirty = false;
+    drawEditor2();
+  }
+  async function save() {
+    const body = { a: "save_set", id: ED.id, title: ED.title, shared: ED.shared, questions: ED.questions.map((q) => ({ q: q.q, opts: q.opts, ans: q.ans, img: q.img })) };
+    const b = $("save");
+    b.disabled = true;
+    msg2("Saving\u2026");
+    try {
+      const r = await api(body);
+      const isNew = !ED.id;
+      ED.id = r.id;
+      dirty = false;
+      if (isNew) {
+        history.replaceState(null, "", "#set-" + r.id);
+        drawEditor2();
+      }
+      msg2('Saved. It now shows on the games screen under "Your question sets".');
+    } catch (e) {
+      msg2(e.message, true);
+    }
+    b.disabled = false;
+  }
+  async function settings() {
+    document.title = "Which Side? Settings";
+    const V = $("view");
+    V.innerHTML = '<p class="muted">Loading\u2026</p>';
+    let d;
+    try {
+      d = await api({ a: "teachers" });
+    } catch (e) {
+      V.innerHTML = '<p class="warn">'.concat(esc(e.message), "</p>");
+      return;
+    }
+    V.innerHTML = '<h1>Settings</h1><p class="sub">'.concat(d.admin ? "You are the main teacher, so you can add and remove other teachers here." : "Only the main teacher can add or remove teacher accounts.", '</p>\n    <section class="panel"><h3>Teachers</h3>\n      <table class="stack"><thead><tr><th>Username</th><th>Added</th><th class="num">Saved games</th><th></th></tr></thead><tbody>\n      ').concat(d.teachers.map((t) => '<tr><td data-l="Username">'.concat(esc(t.username)).concat(t.admin ? '<span class="badge2">Main teacher</span>' : "").concat(t.me ? ' <span class="muted">(you)</span>' : "", '</td>\n        <td data-l="Added">').concat(t.created ? esc(new Date(t.created * 1e3).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })) : "", '</td>\n        <td class="num" data-l="Saved games">').concat(t.games, '</td>\n        <td class="num">').concat(d.admin && !t.me ? '<button class="btn danger rm" data-u="'.concat(esc(t.username), '">').concat(IC_TRASH, " Remove</button>") : "", "</td></tr>")).join(""), '\n      </tbody></table>\n      <div class="msg" id="tmsg"></div>\n    </section>\n    ').concat(d.admin ? '<form class="panel" id="addF"><h3>Add a teacher</h3>\n      <div class="fld"><input id="au" placeholder="Username" autocomplete="off" required aria-label="New teacher username"><input id="ap" type="password" placeholder="Password (8+ characters)" autocomplete="new-password" required minlength="8" aria-label="New teacher password"><button class="btn primary">'.concat(IC_ADD, ' Add teacher</button></div>\n      <div class="msg" id="amsg"></div><p class="muted" style="margin:8px 0 0;font-size:14px">Give them the username and password. They log in on the first page and only see their own games.</p></form>') : "", "\n    ").concat(d.admin ? '<section class="panel"><h3>Keeping saved games</h3>\n      <p class="muted" style="margin:0 0 10px">Saved games hold students\' names and answers. They\'re deleted automatically after this long. Students see this on the join page.</p>\n      <div class="typeseg" role="group" aria-label="Keep saved games for" id="ret">'.concat([[30, "30 days"], [90, "90 days"], [180, "180 days"], [365, "1 year"], [0, "Until deleted"]].map(([v, t]) => '<button data-v="'.concat(v, '" aria-pressed="').concat(d.retentionDays === v, '">').concat(t, "</button>")).join(""), '</div>\n      <div class="msg" id="rmsg"></div></section>') : "", '\n    <section class="panel"><h3>About Which Side?</h3>\n      <p style="margin:0 0 8px">Version 1.0, released 30 November 2026. Made by Ken Odaro. \xA9 2026 Ken Odaro, free to use, change and share under the MIT licence (see the LICENSE file).</p>\n      <p style="margin:0 0 8px" class="muted">Provided as is, without any warranty. Whoever hosts it is responsible for keeping the server and PHP up to date, using HTTPS, and handling students\' names in line with their school or college\'s data protection policy. Delete past games you no longer need from Past games.</p>\n      <p style="margin:0" class="muted">Found a security problem? Please report it privately to the author rather than posting it publicly. Icons by Phosphor Icons (MIT). QR codes by qrcode-generator, Kazuhiko Arase (MIT).</p>\n    </section>\n    <form class="panel" id="pwF"><h3>Change your password</h3>\n      <div class="fld"><input id="pc" type="password" placeholder="Current password" autocomplete="current-password" required aria-label="Current password"><input id="pn" type="password" placeholder="New password (8+ characters)" autocomplete="new-password" required minlength="8" aria-label="New password"><button class="btn primary">Change password</button></div>\n      <div class="msg" id="pmsg"></div></form>');
+    if (d.admin) $("ret").addEventListener("click", async (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      try {
+        const r = await api({ a: "set_retention", days: +b.dataset.v });
+        for (const x of $("ret").children) x.setAttribute("aria-pressed", +x.dataset.v === r.retentionDays);
+        $("rmsg").className = "msg ok";
+        $("rmsg").textContent = r.retentionDays ? "Saved games older than ".concat(r.retentionDays, " days are now deleted automatically.") : "Saved games are kept until you delete them.";
+      } catch (err) {
+        $("rmsg").className = "msg bad";
+        $("rmsg").textContent = err.message;
+      }
+    });
+    V.querySelectorAll(".rm").forEach((b) => b.onclick = async () => {
+      if (!b.classList.contains("armed")) {
+        b.classList.add("armed");
+        b.innerHTML = IC_TRASH + " Click again to remove";
+        setTimeout(() => {
+          b.classList.remove("armed");
+          b.innerHTML = IC_TRASH + " Remove";
+        }, 4e3);
+        return;
+      }
+      try {
+        await api({ a: "delete_teacher", username: b.dataset.u });
+        settings();
+      } catch (e) {
+        $("tmsg").className = "msg bad";
+        $("tmsg").textContent = e.message;
+      }
+    });
+    if (d.admin) $("addF").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const m = $("amsg");
+      try {
+        const r = await api({ a: "add_teacher", username: $("au").value, password: $("ap").value });
+        await settings();
+        $("amsg").className = "msg ok";
+        $("amsg").textContent = "Added ".concat(r.added, ".");
+      } catch (err) {
+        m.className = "msg bad";
+        m.textContent = err.message;
+      }
+    });
+    $("pwF").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const m = $("pmsg");
+      try {
+        await api({ a: "change_password", current: $("pc").value, password: $("pn").value });
+        m.className = "msg ok";
+        m.textContent = "Password changed.";
+        $("pc").value = $("pn").value = "";
+      } catch (err) {
+        m.className = "msg bad";
+        m.textContent = err.message;
+      }
+    });
+  }
+  $("logout").onclick = async () => {
+    try {
+      await api({ a: "logout" });
+    } catch (e) {
+    }
+    location.replace("index.html");
+  };
+  (async () => {
+    try {
+      ME = await api({ a: "auth" });
+    } catch (e) {
+      $("view").innerHTML = '<p class="warn">'.concat(esc(e.message), "</p>");
+      return;
+    }
+    if (!ME.teacher) {
+      location.replace("index.html");
+      return;
+    }
+    $("who").textContent = ME.teacher + (ME.admin ? " \xB7 main teacher" : "");
+    route();
+  })();
+}
+</script>
+</body>
+</html>

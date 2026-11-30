@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<!-- Which Side? Copyright (c) 2026 Ken Odaro. Released 30 November 2026 under the MIT licence (see LICENSE). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#0078d4">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Which Side? Live: host</title>
+<link rel="stylesheet" href="core.css">
+<style>
+.wrap{max-width:1280px}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;padding:18px 0;align-items:start}
+.joinbox{background:var(--paper);border:3px solid var(--line);border-radius:6px;padding:20px;text-align:center}
+.joinbox .url{font-size:17px;color:var(--soft);overflow-wrap:anywhere}
+.joinbox .url b{color:var(--ink)}
+.pin{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-stretch:112%;font-size:clamp(48px,7vw,84px);letter-spacing:.06em;line-height:1;margin:6px 0 14px;font-variant-numeric:tabular-nums}
+.qr{width:min(100%,320px);aspect-ratio:1;margin:0 auto 12px;background:#fff;padding:10px;border-radius:4px}
+.qr svg{width:100%;height:100%;display:block}
+.who{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.who .big{font-size:56px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:var(--paper);border-radius:6px;padding:8px 12px;font-weight:700;font-size:18px;display:inline-flex;gap:8px;align-items:center;animation:pop .25s}
+.chip:hover{background:var(--bad);border-color:var(--bad);color:#fff}
+.chip .ic{opacity:.5}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.live{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.side-panel{display:grid;gap:12px}
+.clock{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-stretch:112%;font-size:96px;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.clock.low{color:var(--bad)}
+.count{text-align:center;font-size:20px;font-weight:700}
+.optlist{display:grid;gap:8px}
+.opt{border:3px solid var(--line);background:var(--paper);border-radius:6px;padding:10px 14px;font-weight:800;font-size:20px;position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:10px}
+.opt .bar{position:absolute;inset:0 auto 0 0;background:var(--grid);z-index:0;transition:width .5s}
+.opt span{position:relative;z-index:1}
+.opt.right{border-color:var(--ok);color:var(--ok)}
+.opt.right .bar{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.board{max-width:820px;margin:10px auto;display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto auto;gap:14px;align-items:center;background:var(--paper);border:3px solid var(--line);border-radius:6px;padding:12px 16px;font-size:24px;font-weight:800}
+.brow:nth-child(1){background:var(--btn);color:var(--btnink)}
+.brow:nth-child(1) .mv{color:#fff}.brow:nth-child(1) .fire{background:#fff}.brow .r .ic{width:30px;height:30px;color:#ffb900}
+.step.p1 .blk{animation:rise .9s .2s cubic-bezier(.2,1.4,.4,1) backwards}.step.p2 .blk{animation:rise .9s .6s cubic-bezier(.2,1.4,.4,1) backwards}.step.p3 .blk{animation:rise .9s 1s cubic-bezier(.2,1.4,.4,1) backwards}
+@keyframes rise{from{transform:scaleY(0);transform-origin:bottom}}
+.brow .r{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-size:30px}
+.brow .gain{font-size:17px;color:var(--ok)}
+.brow:nth-child(1) .gain{color:#3ddc8a}
+.brow b{font-variant-numeric:tabular-nums}
+@keyframes slide{from{transform:translateY(16px);opacity:0}}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;max-width:900px;margin:20px auto}
+.step{text-align:center}
+.step .nm{font-size:clamp(20px,3vw,30px);font-weight:800;overflow-wrap:anywhere}
+.step .sc{font-size:18px;color:var(--soft);margin-bottom:8px}
+.step .blk{border:3px solid var(--line);border-radius:6px 6px 0 0;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-stretch:112%;font-size:64px;color:#fff}
+.p1 .blk{height:220px;background:#0078d4}.p2 .blk{height:160px;background:#50a0e6}.p3 .blk{height:120px;background:#8cc5f0}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-top:14px}
+.full{max-width:820px;margin:20px auto}
+.explain{font-size:19px;margin:12px 0 0}
+.err{color:var(--bad);font-weight:700;margin-top:10px}
+.autonote{color:#0078d4}
+.setshead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin:6px 0 -6px}
+.setshead h2{margin:0;font-size:22px}
+.card .thumb .setthumb{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2px;font-weight:600;color:#0078d4}
+.card .thumb .setthumb b{font-size:44px;line-height:1}
+.card .thumb .setthumb span{font-size:14px;color:var(--soft)}
+.setnote{color:var(--soft);font-size:14px}
+.txtin{min-height:48px;border:1px solid var(--edge);border-radius:2px;background:var(--paper);color:var(--ink);font:600 17px "Segoe UI",system-ui,sans-serif;padding:0 12px;width:240px}
+.dispnote{color:#107c10}
+.netbar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#a4262c;color:#fff;padding:12px max(4vw,14px);font-weight:600;font-size:17px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.netbar a{color:#fff;font-weight:700}
+.fshint{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:65;border:0;background:#323130;color:#fff;padding:10px 18px;border-radius:2px;font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center;opacity:.9}
+/* display window: same screens, no teacher controls */
+.display .lockbtn,.display #newPin,.display #startBtn,.display #skip,.display #toBoard,.display #nextQ,.display .autobtn,.display .autonote,.display .popbtn,.display .dispnote,.display #quit1,.display #quit2,.display #csv,.display #newGame,.display .kicknote{display:none!important}
+.display .chip{pointer-events:none}.display .chip .ic{display:none}
+.display .who .big{font-size:96px}
+.autobtn[aria-pressed=true]{background:#0078d4;color:#fff;border-color:#0078d4}
+.lockbtn[aria-pressed=true]{background:#a4262c!important;color:#fff!important;border-color:#a4262c!important}
+.addt{background:var(--paper);border:3px solid var(--line);border-radius:6px;padding:16px;margin-bottom:8px}
+.addt .row{margin-top:10px}.addt input{min-height:48px;border:3px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:700 17px Archivo,system-ui,sans-serif;padding:0 12px;flex:1 1 200px}
+.addt .ok{color:var(--ok)}
+@media(max-width:900px){.lobby,.live{grid-template-columns:minmax(0,1fr)}.clock{font-size:64px}}
+@media(max-width:600px){.podium{gap:6px}.step .blk{font-size:40px}.brow{font-size:18px;grid-template-columns:40px minmax(0,1fr) auto}.brow .gain{display:none}}
+@media(prefers-reduced-motion:reduce){.chip,.brow{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- setup -->
+<section id="setup" hidden>
+  <div class="hud"><span class="mode" id="who"></span><a class="go" href="results.html" style="min-height:44px;font-size:16px;text-decoration:none"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,196h-4V40a12,12,0,0,0-12-12H152a12,12,0,0,0-12,12V76H96A12,12,0,0,0,84,88v36H48a12,12,0,0,0-12,12v60H32a12,12,0,0,0,0,24H224a12,12,0,0,0,0-24ZM164,52h32V196H164Zm-56,48h32v96H108ZM60,148H84v48H60Z"/></svg> Past games</a><a class="go" href="results.html#settings" style="min-height:44px;font-size:16px;text-decoration:none"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,76a52,52,0,1,0,52,52A52.06,52.06,0,0,0,128,76Zm0,80a28,28,0,1,1,28-28A28,28,0,0,1,128,156Zm92-27.21v-1.58l14-17.51a12,12,0,0,0,2.23-10.59A111.75,111.75,0,0,0,225,71.89,12,12,0,0,0,215.89,66L193.61,63.5l-1.11-1.11L190,40.1A12,12,0,0,0,184.11,31a111.67,111.67,0,0,0-27.23-11.27A12,12,0,0,0,146.3,22L128.79,36h-1.58L109.7,22a12,12,0,0,0-10.59-2.23A111.75,111.75,0,0,0,71.89,31.05,12,12,0,0,0,66,40.11L63.5,62.39,62.39,63.5,40.1,66A12,12,0,0,0,31,71.89,111.67,111.67,0,0,0,19.77,99.12,12,12,0,0,0,22,109.7l14,17.51v1.58L22,146.3a12,12,0,0,0-2.23,10.59,111.75,111.75,0,0,0,11.29,27.22A12,12,0,0,0,40.11,190l22.28,2.48,1.11,1.11L66,215.9A12,12,0,0,0,71.89,225a111.67,111.67,0,0,0,27.23,11.27A12,12,0,0,0,109.7,234l17.51-14h1.58l17.51,14a12,12,0,0,0,10.59,2.23A111.75,111.75,0,0,0,184.11,225a12,12,0,0,0,5.91-9.06l2.48-22.28,1.11-1.11L215.9,190a12,12,0,0,0,9.06-5.91,111.67,111.67,0,0,0,11.27-27.23A12,12,0,0,0,234,146.3Zm-24.12-4.89a70.1,70.1,0,0,1,0,8.2,12,12,0,0,0,2.61,8.22l12.84,16.05A86.47,86.47,0,0,1,207,166.86l-20.43,2.27a12,12,0,0,0-7.65,4,69,69,0,0,1-5.8,5.8,12,12,0,0,0-4,7.65L166.86,207a86.47,86.47,0,0,1-10.49,4.35l-16.05-12.85a12,12,0,0,0-7.5-2.62c-.24,0-.48,0-.72,0a70.1,70.1,0,0,1-8.2,0,12.06,12.06,0,0,0-8.22,2.6L99.63,211.33A86.47,86.47,0,0,1,89.14,207l-2.27-20.43a12,12,0,0,0-4-7.65,69,69,0,0,1-5.8-5.8,12,12,0,0,0-7.65-4L49,166.86a86.47,86.47,0,0,1-4.35-10.49l12.84-16.05a12,12,0,0,0,2.61-8.22,70.1,70.1,0,0,1,0-8.2,12,12,0,0,0-2.61-8.22L44.67,99.63A86.47,86.47,0,0,1,49,89.14l20.43-2.27a12,12,0,0,0,7.65-4,69,69,0,0,1,5.8-5.8,12,12,0,0,0,4-7.65L89.14,49a86.47,86.47,0,0,1,10.49-4.35l16.05,12.85a12.06,12.06,0,0,0,8.22,2.6,70.1,70.1,0,0,1,8.2,0,12,12,0,0,0,8.22-2.6l16.05-12.85A86.47,86.47,0,0,1,166.86,49l2.27,20.43a12,12,0,0,0,4,7.65,69,69,0,0,1,5.8,5.8,12,12,0,0,0,7.65,4L207,89.14a86.47,86.47,0,0,1,4.35,10.49l-12.84,16.05A12,12,0,0,0,195.88,123.9Z"/></svg> Settings</a><button class="iconbtn" id="logout" aria-label="Log out" title="Log out"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M124,216a12,12,0,0,1-12,12H48a12,12,0,0,1-12-12V40A12,12,0,0,1,48,28h64a12,12,0,0,1,0,24H60V204h52A12,12,0,0,1,124,216Zm108.49-96.49-40-40a12,12,0,0,0-17,17L195,116H112a12,12,0,0,0,0,24h83l-19.52,19.51a12,12,0,0,0,17,17l40-40A12,12,0,0,0,232.49,119.51Z"/></svg></button></div>
+  <div class="intro">
+    <div>
+      <h1>Which side? Live</h1>
+      <p>Run it like a quiz show. Students scan the code, pick a name, and answer on their phones while you run it from the board. Scores go to a leaderboard after every question.</p>
+    </div>
+    <div class="rule">Faster correct answers score more, up to <b>1000</b> a question, plus <b>50</b> for each correct answer in a row (up to 250).</div>
+  </div>
+  <div class="modes" id="modes"></div>
+  <div class="setshead"><h2>Your question sets</h2><a class="go" href="results.html#sets" style="min-height:44px;font-size:16px;text-decoration:none"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z"/></svg> Create or edit questions</a></div>
+  <div class="modes" id="mysets"><p class="note" style="margin:0">Loading…</p></div>
+  <div class="settings">
+    <div><label for="label">Class or group (optional)</label><input id="label" class="txtin" maxlength="40" placeholder="e.g. Maths 2B, Tue P3"></div>
+    <div><label>Questions</label><div class="seg" data-k="n"><button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
+    <div><label>Time per question</label><div class="seg" data-k="timer"><button data-v="10"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z"/></svg> 10s</button><button data-v="20"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z"/></svg> 20s</button><button data-v="30"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z"/></svg> 30s</button></div></div>
+    <div><label>Autoplay</label><div class="seg" data-k="auto"><button data-v="0">Off</button><button data-v="1"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></svg> On</button></div></div>
+    <div><label>Answer on screen for</label><div class="seg" data-k="ansT"><button data-v="5">5s</button><button data-v="8">8s</button><button data-v="12">12s</button><button data-v="20">20s</button></div></div>
+    <div><label>Leaderboard on screen for</label><div class="seg" data-k="boardT"><button data-v="5">5s</button><button data-v="8">8s</button><button data-v="12">12s</button><button data-v="20">20s</button></div></div>
+    <button class="go hot" id="create"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M100,36H56A20,20,0,0,0,36,56v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,100,36ZM96,96H60V60H96Zm4,40H56a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V156A20,20,0,0,0,100,136Zm-4,60H60V160H96ZM200,36H156a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,200,36Zm-4,60H160V60h36Zm-60,76V148a12,12,0,0,1,24,0v24a12,12,0,0,1-24,0Zm84-8a12,12,0,0,1-12,12H196v32a12,12,0,0,1-12,12H148a12,12,0,0,1,0-24h24V148a12,12,0,0,1,24,0v4h12A12,12,0,0,1,220,164Z"/></svg> Create game</button>
+    <a class="go" href="solo.html" style="text-decoration:none"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z"/></svg> Solo practice</a>
+  </div>
+  <div class="err" id="setupErr"></div>
+  <footer class="credit">Which Side? v1.0 · Made by Ken Odaro · © 2026 · Free to use under the MIT licence</footer>
+</section>
+
+<!-- lobby -->
+<section id="lobby" hidden>
+  <div class="hud"><span class="mode" id="lMode"></span><span class="pill dispnote"></span><button class="go lockbtn" style="min-height:44px;font-size:16px"></button><button class="go" id="newPin" style="min-height:44px;font-size:16px" title="Close this game and make a fresh one with a new PIN"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,48V96a12,12,0,0,1-12,12H168a12,12,0,0,1,0-24h19l-7.8-7.8a75.55,75.55,0,0,0-53.32-22.26h-.43A75.49,75.49,0,0,0,72.39,75.57,12,12,0,1,1,55.61,58.41a99.38,99.38,0,0,1,69.87-28.47H126A99.42,99.42,0,0,1,196.2,59.23L204,67V48a12,12,0,0,1,24,0ZM183.61,180.43a75.49,75.49,0,0,1-53.09,21.63h-.43A75.55,75.55,0,0,1,76.77,179.8L69,172H88a12,12,0,0,0,0-24H40a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V189l7.8,7.8A99.42,99.42,0,0,0,130,226.06h.56a99.38,99.38,0,0,0,69.87-28.47,12,12,0,0,0-16.78-17.16Z"/></svg> New PIN</button><button class="iconbtn popbtn" aria-label="Open display window" title="Pop out a display window for the projector or second screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M236,72V48a20,20,0,0,0-20-20H40A20,20,0,0,0,20,48V72A20,20,0,0,0,36,91.6V164H32a12,12,0,0,0,0,24h84v23.22a24,24,0,1,0,24,0V188h84a12,12,0,0,0,0-24h-4V91.6A20,20,0,0,0,236,72ZM44,52H212V68H44ZM60,164V92H196v72Z"/></svg></button><button class="iconbtn" id="full1" aria-label="Full screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M220,48V96a12,12,0,0,1-24,0V77l-35.51,35.52a12,12,0,0,1-17-17L179,60H160a12,12,0,0,1,0-24h48A12,12,0,0,1,220,48ZM95.51,143.51,60,179V160a12,12,0,0,0-24,0v48a12,12,0,0,0,12,12H96a12,12,0,0,0,0-24H77l35.52-35.51a12,12,0,0,0-17-17ZM208,148a12,12,0,0,0-12,12v19l-35.51-35.52a12,12,0,0,0-17,17L179,196H160a12,12,0,0,0,0,24h48a12,12,0,0,0,12-12V160A12,12,0,0,0,208,148ZM77,60H96a12,12,0,0,0,0-24H48A12,12,0,0,0,36,48V96a12,12,0,0,0,24,0V77l35.51,35.52a12,12,0,0,0,17-17Z"/></svg></button><button class="iconbtn" id="quit1" aria-label="End this game"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></div>
+  <div class="lobby">
+    <div class="joinbox">
+      <div class="qr" id="qr"></div>
+      <div class="url">Scan, or go to<br><b id="joinUrl"></b><br>and enter PIN</div>
+      <div class="pin" id="pin"></div>
+    </div>
+    <div>
+      <div class="who"><div><div class="big" id="nPlayers">0</div><span class="note" style="margin:0">players in<span class="kicknote">. Click a name to remove it</span>.</span></div><button class="go hot" id="startBtn" disabled><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></svg> Start game</button></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+</section>
+
+<!-- question / reveal -->
+<section id="play" hidden>
+  <div class="hud"><span class="mode" id="pMode"></span><span class="pill" id="pPin"></span><span class="pill autonote"></span><button class="iconbtn autobtn" aria-label="Autoplay"></button><button class="iconbtn popbtn" aria-label="Open display window" title="Pop out a display window for the projector or second screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M236,72V48a20,20,0,0,0-20-20H40A20,20,0,0,0,20,48V72A20,20,0,0,0,36,91.6V164H32a12,12,0,0,0,0,24h84v23.22a24,24,0,1,0,24,0V188h84a12,12,0,0,0,0-24h-4V91.6A20,20,0,0,0,236,72ZM44,52H212V68H44ZM60,164V92H196v72Z"/></svg></button><button class="iconbtn lockbtn" aria-label="Lock joining"></button><button class="iconbtn" id="snd" aria-label="Sound"></button><button class="iconbtn" id="full2" aria-label="Full screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M220,48V96a12,12,0,0,1-24,0V77l-35.51,35.52a12,12,0,0,1-17-17L179,60H160a12,12,0,0,1,0-24h48A12,12,0,0,1,220,48ZM95.51,143.51,60,179V160a12,12,0,0,0-24,0v48a12,12,0,0,0,12,12H96a12,12,0,0,0,0-24H77l35.52-35.51a12,12,0,0,0-17-17ZM208,148a12,12,0,0,0-12,12v19l-35.51-35.52a12,12,0,0,0-17,17L179,196H160a12,12,0,0,0,0,24h48a12,12,0,0,0,12-12V160A12,12,0,0,0,208,148ZM77,60H96a12,12,0,0,0,0-24H48A12,12,0,0,0,36,48V96a12,12,0,0,0,24,0V77l35.51,35.52a12,12,0,0,0,17-17Z"/></svg></button><button class="iconbtn" id="quit2" aria-label="End game now"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></div>
+  <div class="askbar"><div class="ask" id="ask"></div><div class="qno" id="qno"></div></div>
+  <div class="live">
+    <div><div class="stage" id="stage" style="height:min(60vh,560px)"><svg id="svg" viewBox="0 0 640 420" role="img" aria-label="Triangle"></svg><div id="cstage" hidden></div><div class="tbar" id="tbar"></div></div>
+      <p class="explain" id="explain"></p></div>
+    <div class="side-panel">
+      <div class="clock" id="clock"></div>
+      <div class="count" id="count"></div>
+      <div class="optlist" id="opts"></div>
+      <button class="go" id="skip"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M246.81,111.29,158.63,55.12A19.91,19.91,0,0,0,128,71.84v30L54.63,55.12A19.91,19.91,0,0,0,24,71.84V184.16a19.93,19.93,0,0,0,30.63,16.72L128,154.15v30a19.93,19.93,0,0,0,30.63,16.72l88.18-56.17a19.79,19.79,0,0,0,0-33.42ZM48,176.64V79.36L124.38,128Zm104,0V79.36L228.38,128Z"/></svg> End question now</button>
+      <button class="go hot" id="toBoard" hidden><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M108.62,103.79a12,12,0,0,1,7.59-15.17l12-4A12,12,0,0,1,144,96v40a12,12,0,0,1-24,0V112h0A12,12,0,0,1,108.62,103.79ZM252,208a12,12,0,0,1-12,12H16a12,12,0,0,1,0-24h4V104A20,20,0,0,1,40,84H76V56A20,20,0,0,1,96,36h64a20,20,0,0,1,20,20v68h36a20,20,0,0,1,20,20v52h4A12,12,0,0,1,252,208Zm-72-60v48h32V148Zm-80,48h56V60H100Zm-56,0H76V108H44Z"/></svg> Leaderboard</button>
+    </div>
+  </div>
+</section>
+
+<!-- leaderboard -->
+<section id="boardS" hidden>
+  <div class="hud"><span class="mode">Leaderboard</span><span class="pill" id="bQ"></span><span class="pill autonote"></span><button class="iconbtn autobtn" aria-label="Autoplay"></button><button class="iconbtn popbtn" aria-label="Open display window" title="Pop out a display window for the projector or second screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M236,72V48a20,20,0,0,0-20-20H40A20,20,0,0,0,20,48V72A20,20,0,0,0,36,91.6V164H32a12,12,0,0,0,0,24h84v23.22a24,24,0,1,0,24,0V188h84a12,12,0,0,0,0-24h-4V91.6A20,20,0,0,0,236,72ZM44,52H212V68H44ZM60,164V92H196v72Z"/></svg></button></div>
+  <div class="board" id="board"></div>
+  <div class="toolbar full"><span class="note" style="margin:0" id="bNote"></span><button class="go hot" id="nextQ"></button></div>
+</section>
+
+<!-- end -->
+<section id="endS" hidden>
+  <h1 style="text-align:center;margin-top:16px">Final results</h1>
+  <div class="podium" id="podium"></div>
+  <div class="full"><div class="stats" id="fullList"></div>
+    <div class="toolbar"><button class="go" id="csv"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z"/></svg> Download results (CSV)</button><button class="go hot" id="newGame"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/></svg> New game</button></div>
+  </div>
+</section>
+
+</div>
+<div class="netbar" id="netbar" hidden></div>
+<button class="fshint" id="fshint" hidden><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M220,48V96a12,12,0,0,1-24,0V77l-35.51,35.52a12,12,0,0,1-17-17L179,60H160a12,12,0,0,1,0-24h48A12,12,0,0,1,220,48ZM95.51,143.51,60,179V160a12,12,0,0,0-24,0v48a12,12,0,0,0,12,12H96a12,12,0,0,0,0-24H77l35.52-35.51a12,12,0,0,0-17-17ZM208,148a12,12,0,0,0-12,12v19l-35.51-35.52a12,12,0,0,0-17,17L179,196H160a12,12,0,0,0,0,24h48a12,12,0,0,0,12-12V160A12,12,0,0,0,208,148ZM77,60H96a12,12,0,0,0,0-24H48A12,12,0,0,0,36,48V96a12,12,0,0,0,24,0V77l35.51,35.52a12,12,0,0,0,17-17Z"/></svg> Click anywhere to go full screen</button>
+<script src="qrcode.js"></script>
+<script src="core.js?v=4"></script>
+<script>
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+{
+  let netbar2 = function(html) {
+    const b = $("netbar");
+    if (!html) {
+      b.hidden = true;
+      return;
+    }
+    b.innerHTML = html;
+    b.hidden = false;
+  }, show2 = function(id) {
+    for (const s of ["setup", "lobby", "play", "boardS", "endS"]) $(s).hidden = s !== id;
+  }, esc2 = function(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }, setup2 = function() {
+    $("modes").innerHTML = Object.entries(MODES).map(([k, m]) => {
+      const s = sample(k);
+      return '<button class="card'.concat(m.boss ? " boss" : "", '" data-m="').concat(k, '" aria-pressed="').concat(S.mode === k, '"><span class="thumb"><svg viewBox="0 0 640 420" aria-hidden="true">').concat(draw(s.t, __spreadProps(__spreadValues({}, s.view), { clickable: false })), '</svg></span><span class="t"><span class="lv">').concat(m.lv, "</span><b>").concat(m.name, "</b><span>").concat(m.desc, "</span></span></button>");
+    }).join("");
+    for (const g of document.querySelectorAll(".seg")) for (const b of g.children) b.setAttribute("aria-pressed", String(S[g.dataset.k]) === b.dataset.v);
+    show2("setup");
+    loadSets();
+  }, markPicked2 = function() {
+    for (const b of document.querySelectorAll("#modes .card,#mysets .card")) b.setAttribute("aria-pressed", S.mode === "custom" ? b.dataset.set === S.set : b.dataset.m === S.mode && !b.dataset.set);
+  }, joinURL2 = function() {
+    const u = new URL("join.html", location.href);
+    u.search = "?pin=" + H.pin;
+    return u.href;
+  }, openLobby2 = function() {
+    const url = joinURL2(), qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    const ju = new URL("join.html", location.href);
+    $("joinUrl").textContent = ju.host + ju.pathname;
+    $("pin").textContent = H.pin.replace(/(\d{3})(\d{3})/, "$1 $2");
+    $("pPin").textContent = "PIN " + H.pin;
+    shown = "";
+  }, alertBox2 = function(m) {
+    netbar2("".concat(ICH.warn, " ").concat(esc2(m)));
+  }, render2 = function() {
+    const key = st.phase + ":" + st.qi;
+    const fresh = key !== shown;
+    shown = key;
+    paintLock2();
+    if (fresh) scheduleAuto2();
+    const M = MODES[st.mode] || { name: st.setTitle || "Your questions" };
+    if (st.phase === "lobby") {
+      if (fresh) show2("lobby");
+      $("lMode").textContent = "".concat(st.label ? st.label + " \xB7 " : "").concat(M.name, " \xB7 ").concat(st.n, " questions \xB7 ").concat(st.timer, "s each");
+      $("nPlayers").textContent = st.players;
+      $("startBtn").disabled = !st.players;
+      const have = [...$("chips").children].map((c) => c.dataset.id).sort().join(), want = st.list.map((p) => p.id).sort().join();
+      if (have !== want) $("chips").innerHTML = st.list.slice().reverse().map((p) => '<button class="chip" data-id="'.concat(esc2(p.id), '" title="Remove">').concat(esc2(p.name), " ").concat(ICH.x, "</button>")).join("");
+      return;
+    }
+    if (st.phase === "question" || st.phase === "reveal") {
+      if (fresh) {
+        show2("play");
+        q = question(st.mode, st.seed, st.qi, st.n, st.cq);
+        $("pMode").textContent = M.name;
+        $("ask").textContent = q.custom ? st.label || st.setTitle || "Your question" : q.ask;
+        $("qno").textContent = "".concat(st.qi + 1, "/").concat(st.n);
+        $("explain").textContent = "";
+        if (st.phase === "question") {
+          paintStage2(false);
+          $("skip").hidden = false;
+          $("toBoard").hidden = true;
+          $("opts").innerHTML = opts2().map(([v, t]) => '<div class="opt"><span>'.concat(esc2(t), "</span></div>")).join("");
+          if (q.kind === "tap") $("opts").innerHTML = '<div class="opt"><span>Tap the side on your phone</span></div>';
+        } else revealView2();
+      }
+      if (st.phase === "question") {
+        const left = Math.max(0, st.endsIn - (Date.now() - st.at)), sec = Math.ceil(left / 1e3);
+        $("clock").textContent = sec;
+        $("clock").classList.toggle("low", sec <= 3);
+        $("tbar").style.width = left / (st.timer * 1e3) * 100 + "%";
+        $("count").textContent = "".concat(st.answered, " of ").concat(st.players, " answered");
+        tickClock2();
+      }
+      return;
+    }
+    if (st.phase === "board") {
+      if (fresh) boardView2();
+      return;
+    }
+    if (st.phase === "end") {
+      if (fresh) endView2();
+      return;
+    }
+  }, tickClock2 = function() {
+    cancelAnimationFrame(clockT);
+    const loop = () => {
+      if (st.phase !== "question") return;
+      const left = Math.max(0, st.endsIn - (Date.now() - st.at));
+      $("clock").textContent = Math.ceil(left / 1e3);
+      $("tbar").style.width = left / (st.timer * 1e3) * 100 + "%";
+      clockT = requestAnimationFrame(loop);
+    };
+    loop();
+  }, paintStage2 = function(reveal) {
+    const c = $("cstage");
+    if (q.custom) {
+      $("svg").style.display = "none";
+      c.hidden = false;
+      c.innerHTML = WS.customStage(q, q.img ? "api.php?a=img&pin=".concat(H.pin, "&qi=").concat(st.qi) : null, true);
+      return;
+    }
+    $("svg").style.display = "";
+    c.hidden = true;
+    c.innerHTML = "";
+    $("svg").innerHTML = draw(q.t, __spreadProps(__spreadValues({}, reveal ? q.reveal : q.view), { clickable: false }));
+  }, opts2 = function() {
+    if (q.kind === "tap") return [["h", "The hypotenuse"], ["ab", "A shorter side"], ["alt", "The dashed line"]].filter((o) => o[0] !== "alt" || q.view.alt);
+    return q.options;
+  }, revealView2 = function() {
+    beep(true);
+    paintStage2(true);
+    $("tbar").style.width = "0";
+    $("clock").textContent = "";
+    $("clock").classList.remove("low");
+    $("skip").hidden = true;
+    $("toBoard").hidden = false;
+    const d = st.dist || {};
+    if (q.kind === "tap") d.ab = (d.a || 0) + (d.b || 0);
+    const tot = Math.max(1, st.answered), right = d[q.kind === "tap" ? "h" : q.answer] || 0;
+    $("count").textContent = "".concat(right, " of ").concat(st.players, " got it right");
+    $("opts").innerHTML = opts2().map(([v, t]) => {
+      const c = d[v] || 0, ok = v === (q.kind === "tap" ? "h" : q.answer);
+      return '<div class="opt'.concat(ok ? " right" : "", '"><i class="bar" style="width:').concat(c / tot * 100, '%"></i><span>').concat(ok ? IC.ok + " " : "").concat(esc2(t), "</span><span>").concat(c, "</span></div>");
+    }).join("");
+    $("explain").textContent = q.explain;
+  }, boardView2 = function() {
+    show2("boardS");
+    const last = st.qi >= st.n - 1;
+    $("bQ").textContent = "After question ".concat(st.qi + 1, " of ").concat(st.n);
+    const top = st.list.slice(0, 5);
+    $("board").innerHTML = top.map((p, i) => {
+      const old = prevRank[p.id], mv = old ? old - p.rank : 0;
+      return '<div class="brow" data-id="'.concat(esc2(p.id), '"><span class="r">').concat(i === 0 ? ICH.crown : p.rank, "</span><span>").concat(esc2(p.name)).concat(p.streak >= 2 ? '<em class="fire">'.concat(ICH.fire).concat(p.streak, "</em>") : "", '</span><span class="gain">').concat(p.lastPts ? "+" + p.lastPts : "", '</span><span class="mv ').concat(mv > 0 ? "up" : mv < 0 ? "dn" : "", '">').concat(mv > 0 ? ICH.up + mv : mv < 0 ? ICH.down + -mv : "", '</span><b class="sc">').concat(p.score - p.lastPts, "</b></div>");
+    }).join("") || '<p class="note">No players yet.</p>';
+    const rows = [...$("board").querySelectorAll(".brow")];
+    rows.forEach((r, i) => {
+      const oi = prevOrder.indexOf(r.dataset.id), from = oi < 0 || oi > 5 ? 5 : oi, dy = (from - i) * (r.offsetHeight + 10);
+      if (dy && r.animate) r.animate([{ transform: "translateY(".concat(dy, "px)") }, { transform: "none" }], { duration: 900, delay: 500, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+      else if (r.animate) r.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: i * 80, fill: "backwards" });
+      const p = top[i];
+      setTimeout(() => WS.countUp(r.querySelector(".sc"), p.score - p.lastPts, p.score, 1100), 500);
+    });
+    if (top[0]) {
+      if (prevOrder.length && prevOrder[0] !== top[0].id) {
+        setTimeout(() => {
+          WS.toast("".concat(ICH.crown, " New leader: ").concat(esc2(top[0].name)));
+          WS.confetti();
+        }, 900);
+      } else if (!prevOrder.length) {
+        setTimeout(() => {
+          WS.toast("".concat(ICH.crown, " ").concat(esc2(top[0].name), " takes the lead"));
+          WS.confetti(80);
+        }, 900);
+      }
+      const hot = st.list.filter((p) => p.streak >= 3).sort((a, b) => b.streak - a.streak)[0];
+      if (hot) setTimeout(() => WS.toast("".concat(ICH.fire, " ").concat(esc2(hot.name), " is on fire: ").concat(hot.streak, " in a row")), 3900);
+      const climber = st.list.map((p) => ({ p, mv: (prevRank[p.id] || p.rank) - p.rank })).sort((a, b) => b.mv - a.mv)[0];
+      if (climber && climber.mv >= 2) setTimeout(() => WS.toast("".concat(ICH.bolt, " ").concat(esc2(climber.p.name), " climbs ").concat(climber.mv, " places")), hot ? 6900 : 3900);
+    }
+    prevOrder = st.list.map((p) => p.id);
+    prevRank = {};
+    for (const p of st.list) prevRank[p.id] = p.rank;
+    $("bNote").textContent = st.list.length > 5 ? "".concat(st.list.length, " players. Everyone can see their own position on their phone.") : "";
+    $("nextQ").innerHTML = last ? ICH.flag + " Final results" : "Next question " + ICH.next;
+  }, endView2 = function() {
+    show2("endS");
+    beep(true);
+    WS.confetti(220);
+    setTimeout(() => WS.confetti(160), 1200);
+    const L = st.list, o = [1, 0, 2];
+    $("podium").innerHTML = o.map((i) => L[i] ? '<div class="step p'.concat(i + 1, '"><div class="nm">').concat(esc2(L[i].name), '</div><div class="sc">').concat(L[i].score, ' pts</div><div class="blk">').concat(i + 1, "</div></div>") : "<div></div>").join("");
+    $("fullList").innerHTML = L.map((p) => "<div><span>".concat(p.rank, ". ").concat(esc2(p.name), "</span><b>").concat(p.score, " pts \xB7 ").concat(p.correct, "/").concat(st.n, " correct</b></div>")).join("");
+  }, reset2 = function() {
+    prevOrder = [];
+    prevRank = {};
+    stopAuto2();
+    clearTimeout(pollT);
+    H = null;
+    st = null;
+    shown = "";
+    setup2();
+  }, paintLock2 = function() {
+    const on = !!(st && st.locked);
+    for (const b of document.querySelectorAll(".lockbtn")) {
+      const big = !b.classList.contains("iconbtn");
+      b.innerHTML = (on ? IC_LOCK : IC_OPEN) + (big ? on ? " Joining locked" : " Lock joining" : "");
+      b.setAttribute("aria-pressed", on);
+      b.title = on ? "Joining is locked. Click to let people join again." : "Stop anyone else joining this game";
+      b.setAttribute("aria-label", b.title);
+    }
+  }, stopAuto2 = function() {
+    clearTimeout(autoT);
+    autoT = null;
+    autoEnd = 0;
+    paintAuto2();
+  }, startAuto2 = function(sec, label, fn) {
+    clearTimeout(autoT);
+    autoEnd = Date.now() + sec * 1e3;
+    autoLabel = label;
+    autoT = setTimeout(() => {
+      autoT = null;
+      autoEnd = 0;
+      paintAuto2();
+      fn();
+    }, sec * 1e3);
+    paintAuto2();
+  }, paintAuto2 = function() {
+    const t = autoEnd ? "".concat(autoLabel, " ").concat(Math.max(0, Math.ceil((autoEnd - Date.now()) / 1e3)), "s") : S.auto ? "Autoplay on" : "";
+    for (const el of document.querySelectorAll(".autonote")) el.textContent = t;
+    for (const b of document.querySelectorAll(".autobtn")) {
+      b.innerHTML = S.auto ? ICH.pause : ICH.play;
+      b.setAttribute("aria-pressed", !!S.auto);
+      b.title = S.auto ? "Pause autoplay" : "Turn on autoplay";
+      b.setAttribute("aria-label", b.title);
+    }
+  }, scheduleAuto2 = function() {
+    if (DISP || !S.auto || !st) {
+      stopAuto2();
+      return;
+    }
+    if (st.phase === "reveal") startAuto2(S.ansT, "Leaderboard in", () => hostCall("board").then(() => poll(true)).catch(() => {
+    }));
+    else if (st.phase === "board") {
+      const last = st.qi >= st.n - 1;
+      startAuto2(S.boardT, last ? "Final results in" : "Next question in", () => {
+        if (st.phase !== "board") return;
+        if (last) hostCall("end").then(() => poll(true)).catch(() => {
+        });
+        else ask(st.qi + 1);
+      });
+    } else stopAuto2();
+  }, paintDisp2 = function() {
+    const open = dispWin && !dispWin.closed;
+    for (const el of document.querySelectorAll(".dispnote")) el.textContent = open ? "Display window open" : "";
+  };
+  var netbar = netbar2, show = show2, esc = esc2, setup = setup2, markPicked = markPicked2, joinURL = joinURL2, openLobby = openLobby2, alertBox = alertBox2, render = render2, tickClock = tickClock2, paintStage = paintStage2, opts = opts2, revealView = revealView2, boardView = boardView2, endView = endView2, reset = reset2, paintLock = paintLock2, stopAuto = stopAuto2, startAuto = startAuto2, paintAuto = paintAuto2, scheduleAuto = scheduleAuto2, paintDisp = paintDisp2;
+  const { MODES, TYPE_NAMES, draw, question, sample, IC, beep, $ } = WS;
+  const ICH = { x: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg>', next: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z"/></svg>', flag: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229,45a12,12,0,0,0-12.85,1.84c-24.71,21.41-44.53,13.31-74.82-1.68C113.19,31.27,78.17,13.94,40.14,46.88A12,12,0,0,0,36,56V224a12,12,0,0,0,24,0V181.71c22.84-17.13,42.1-9.11,70.68,5,16.23,8,34.74,17.2,54.8,17.2,14.72,0,30.28-4.94,46.38-18.88A12,12,0,0,0,236,176V56A12,12,0,0,0,229,45ZM185.48,83.91A63,63,0,0,0,212,78.08v32.15c-11,8.26-21.2,10.67-32,9.37V83.66C181.81,83.81,183.64,83.91,185.48,83.91ZM156,78.08v34.09c-4.64-2-9.5-4.4-14.68-7A255.21,255.21,0,0,0,116,93.83V59.75c4.64,2,9.5,4.4,14.68,7A252.91,252.91,0,0,0,156,78.08ZM92,52.32V88.24a63.33,63.33,0,0,0-32,5.61V61.68C71,53.42,81.2,51,92,52.32ZM86.52,148A63,63,0,0,0,60,153.86V121.7c11-8.25,21.2-10.66,32-9.36v35.94C90.19,148.13,88.36,148,86.52,148ZM116,153.86V119.77c4.64,2,9.5,4.4,14.68,7A252.91,252.91,0,0,0,156,138.1v34.09c-4.64-2.05-9.5-4.4-14.68-7A250.66,250.66,0,0,0,116,153.86Zm64,25.76V143.68c1.81.14,3.64.24,5.48.24A62.85,62.85,0,0,0,212,138.07v32.19C201,178.52,190.8,180.92,180,179.62Z"/></svg>', up: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,168.49a12,12,0,0,1-17,0L128,97,56.49,168.49a12,12,0,0,1-17-17l80-80a12,12,0,0,1,17,0l80,80A12,12,0,0,1,216.49,168.49Z"/></svg>', down: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z"/></svg>', fire: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M177.62,159.6a52,52,0,0,1-34,34,12.2,12.2,0,0,1-3.6.55,12,12,0,0,1-3.6-23.45,28,28,0,0,0,18.32-18.32,12,12,0,0,1,22.9,7.2ZM220,144a92,92,0,0,1-184,0c0-28.81,11.27-58.18,33.48-87.28a12,12,0,0,1,17.9-1.33L107.07,74.5,127,19.89a12,12,0,0,1,18.94-5.12C168.2,33.25,220,82.85,220,144Zm-24,0c0-41.71-30.61-78.39-52.52-99.29l-20.21,55.4a12,12,0,0,1-19.63,4.5L80.71,82.36C67,103.38,60,124.06,60,144a68,68,0,0,0,136,0Z"/></svg>', crown: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M252,80a32,32,0,1,0-60,15.45l-20.86,25.66L150.82,74.4a32,32,0,1,0-45.64,0L84.87,121.11,64,95.45a32,32,0,1,0-35,15.78l14,84.06A19.94,19.94,0,0,0,62.78,212H193.22A19.94,19.94,0,0,0,213,195.29l14-84.06A32.05,32.05,0,0,0,252,80Zm-32-8a8,8,0,1,1-8,8A8,8,0,0,1,220,72ZM128,44a8,8,0,1,1-8,8A8,8,0,0,1,128,44ZM36,72a8,8,0,1,1-8,8A8,8,0,0,1,36,72ZM189.83,188H66.17L55.29,122.78l23.4,28.79A12,12,0,0,0,88,156a12.87,12.87,0,0,0,1.63-.11,12,12,0,0,0,9.37-7.1L127.18,84l.82,0,.82,0L157,148.79a12,12,0,0,0,9.37,7.1A12.87,12.87,0,0,0,168,156a12,12,0,0,0,9.31-4.43l23.4-28.79Z"/></svg>', bolt: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M219.71,117.38a12,12,0,0,0-7.25-8.52L161.28,88.39l10.59-70.61a12,12,0,0,0-20.64-10l-112,120a12,12,0,0,0,4.31,19.33l51.18,20.47L84.13,238.22a12,12,0,0,0,20.64,10l112-120A12,12,0,0,0,219.71,117.38ZM113.6,203.55l6.27-41.77a12,12,0,0,0-7.41-12.92L68.74,131.37,142.4,52.45l-6.27,41.77a12,12,0,0,0,7.41,12.92l43.72,17.49Z"/></svg>', play: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></svg>', pause: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,28H160a20,20,0,0,0-20,20V208a20,20,0,0,0,20,20h40a20,20,0,0,0,20-20V48A20,20,0,0,0,200,28Zm-4,176H164V52h32ZM96,28H56A20,20,0,0,0,36,48V208a20,20,0,0,0,20,20H96a20,20,0,0,0,20-20V48A20,20,0,0,0,96,28ZM92,204H60V52H92Z"/></svg>', warn: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm-12-80V80a12,12,0,0,1,24,0v52a12,12,0,0,1-24,0Zm28,40a16,16,0,1,1-16-16A16,16,0,0,1,144,172Z"/></svg>' };
+  let prevOrder = [], prevRank = {};
+  const API = "api.php";
+  const S = { mode: "tap", n: 10, timer: 20, auto: 0, ansT: 8, boardT: 8 };
+  try {
+    Object.assign(S, JSON.parse(localStorage.getItem("ws_host_settings") || "{}"));
+  } catch (e) {
+  }
+  {
+    const ps = new URLSearchParams(location.search).get("set");
+    if (ps) {
+      S.mode = "custom";
+      S.set = ps;
+    }
+  }
+  let H = null, st = null, shown = "", q = null, pollT = null, offset = 0;
+  const DISP = new URLSearchParams(location.search).get("display");
+  if (DISP) document.documentElement.classList.add("display");
+  async function api(body) {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ error: "Server did not reply with JSON. Is PHP running?" }));
+    if (r.status === 401) {
+      location.replace("index.html");
+      throw new Error("Logged out");
+    }
+    if (j.error) throw new Error(j.error);
+    return j;
+  }
+  const hostCall = (doIt, extra = {}) => api(__spreadValues({ a: "host", pin: H.pin, do: doIt }, extra));
+  const csvCell = (c) => {
+    let s = String(c == null ? "" : c);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"'.concat(s.replace(/"/g, '""'), '"');
+  };
+  let SETS = [];
+  async function loadSets() {
+    try {
+      SETS = (await api({ a: "sets" })).sets;
+    } catch (e) {
+      SETS = [];
+    }
+    if (S.mode === "custom" && !SETS.some((x) => x.id === S.set)) {
+      S.mode = "tap";
+      markPicked2();
+    }
+    $("mysets").innerHTML = SETS.length ? SETS.map((x) => '<button class="card" data-m="custom" data-set="'.concat(esc2(x.id), '" aria-pressed="').concat(S.mode === "custom" && S.set === x.id, '">\n      <span class="thumb"><span class="setthumb"><b>').concat(x.count, "</b><span>question").concat(x.count === 1 ? "" : "s").concat(x.pics ? " \xB7 ".concat(x.pics, " with pictures") : "", '</span></span></span>\n      <span class="t"><span class="lv">').concat(x.mine ? x.shared ? "Yours \xB7 shared" : "Yours" : "Shared by " + esc2(x.owner), "</span><b>").concat(esc2(x.title), "</b><span>Plays all ").concat(x.count, " questions, in order.</span></span></button>")).join("") : '<p class="note" style="margin:0">No question sets yet. Use "Create or edit questions" to write your own.</p>';
+  }
+  $("mysets").addEventListener("click", (e) => {
+    const c = e.target.closest(".card");
+    if (!c) return;
+    S.mode = "custom";
+    S.set = c.dataset.set;
+    markPicked2();
+  });
+  $("mysets").addEventListener("dblclick", (e) => {
+    if (e.target.closest(".card")) $("create").click();
+  });
+  $("modes").addEventListener("click", (e) => {
+    const c = e.target.closest(".card");
+    if (!c) return;
+    S.mode = c.dataset.m;
+    markPicked2();
+  });
+  for (const g of document.querySelectorAll(".seg")) g.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    S[g.dataset.k] = +b.dataset.v;
+    for (const x of g.children) x.setAttribute("aria-pressed", x === b);
+  });
+  $("create").onclick = async () => {
+    $("setupErr").textContent = "";
+    try {
+      localStorage.setItem("ws_host_settings", JSON.stringify(S));
+    } catch (e) {
+    }
+    try {
+      const r = await api(__spreadProps(__spreadValues({ a: "create" }, S), { label: $("label").value }));
+      H = { pin: r.pin };
+      openLobby2();
+      poll();
+    } catch (e) {
+      $("setupErr").textContent = e.message;
+    }
+  };
+  $("chips").addEventListener("click", async (e) => {
+    const c = e.target.closest(".chip");
+    if (c) try {
+      await hostCall("kick", { id: c.dataset.id });
+      poll(true);
+    } catch (err) {
+    }
+  });
+  $("startBtn").onclick = () => ask(0);
+  async function ask(i) {
+    const k = st.mode === "custom" ? { answer: "" } : question(st.mode, st.seed, i, st.n);
+    try {
+      await hostCall("question", { qi: i, key: k.answer });
+      poll(true);
+    } catch (e) {
+      alertBox2("Could not start the question: " + e.message);
+    }
+  }
+  async function poll(now) {
+    clearTimeout(pollT);
+    if (!H) return;
+    try {
+      const t0 = Date.now();
+      const s = await api({ a: "state", pin: H.pin });
+      if (!s.host) throw new Error("login");
+      st = s;
+      st.at = Date.now() - (Date.now() - t0) / 2;
+      render2();
+      netbar2("");
+    } catch (e) {
+      if (/not found/i.test(e.message)) {
+        if (DISP) {
+          netbar2("This game has closed. You can close this window.");
+          return;
+        }
+        reset2();
+        return;
+      }
+      if (e.message === "login") {
+        netbar2("".concat(ICH.warn, ' Your teacher login has expired. <a href="index.html" target="').concat(DISP ? "_blank" : "_self", "\">Log in again</a>. The game is safe and carries on once you're back in."));
+      } else netbar2("".concat(ICH.warn, " Can't reach the game server (").concat(esc2(e.message), "). Retrying\u2026"));
+    }
+    pollT = setTimeout(poll, st && st.phase === "question" ? 700 : 1200);
+  }
+  let clockT = null;
+  $("skip").onclick = () => hostCall("reveal").then(() => poll(true)).catch(() => {
+  });
+  $("toBoard").onclick = () => hostCall("board").then(() => poll(true)).catch(() => {
+  });
+  $("nextQ").onclick = () => {
+    if (st.qi >= st.n - 1) hostCall("end").then(() => poll(true));
+    else ask(st.qi + 1);
+  };
+  $("csv").onclick = () => {
+    const types = [];
+    for (let i = 0; i < st.n; i++) types.push(st.mode === "custom" ? (st.qs && st.qs[i] && st.qs[i].q || TYPE_NAMES.custom).slice(0, 40) : TYPE_NAMES[question(st.mode, st.seed, i, st.n).type] || "");
+    const head = ["Rank", "Name", "Score", "Correct", ...types.map((t, i) => "Q".concat(i + 1, " ").concat(t))];
+    const rows = st.list.map((p) => {
+      const a2 = p.answers || {};
+      return [p.rank, p.name, p.score, p.correct, ...types.map((t, i) => a2[i] ? a2[i].ok ? "correct" : "wrong" : "no answer")];
+    });
+    const csv = [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "which-side-".concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10), "-").concat(H.pin, ".csv");
+    a.click();
+  };
+  $("newGame").onclick = reset2;
+  for (const id of ["quit1", "quit2"]) $(id).onclick = async () => {
+    if (st && st.phase !== "lobby" && st.phase !== "end") {
+      try {
+        await hostCall("end");
+        poll(true);
+      } catch (e) {
+      }
+      return;
+    }
+    if (st && st.phase === "lobby") {
+      try {
+        await hostCall("end");
+      } catch (e) {
+      }
+    }
+    reset2();
+  };
+  $("newPin").onclick = async () => {
+    const b = $("newPin");
+    b.disabled = true;
+    try {
+      if (H) try {
+        await hostCall("end");
+      } catch (e) {
+      }
+      clearTimeout(pollT);
+      prevOrder = [];
+      prevRank = {};
+      const r = await api({ a: "create", mode: st ? st.mode : S.mode, n: st ? st.n : S.n, timer: st ? st.timer : S.timer, label: st ? st.label : $("label").value });
+      H = { pin: r.pin };
+      st = null;
+      shown = "";
+      $("chips").innerHTML = "";
+      $("nPlayers").textContent = "0";
+      openLobby2();
+      poll();
+      if (dispWin && !dispWin.closed) {
+        const u = new URL("host.html", location.href);
+        u.search = "?display=" + H.pin;
+        dispWin.location.href = u.href;
+      }
+    } catch (e) {
+      alertBox2("Could not make a new game: " + e.message);
+    }
+    b.disabled = false;
+  };
+  for (const id of ["full1", "full2"]) $(id).onclick = () => {
+    try {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {
+      });
+    } catch (e) {
+    }
+  };
+  const setSnd = () => {
+    $("snd").innerHTML = WS.sound ? IC.on : IC.off;
+  };
+  $("snd").onclick = () => {
+    WS.sound = !WS.sound;
+    setSnd();
+  };
+  setSnd();
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.closest("button")) return;
+    const b = [$("startBtn"), $("skip"), $("toBoard"), $("nextQ")].find((x) => x.offsetParent && !x.hidden && !x.disabled);
+    if (b) b.click();
+  });
+  const IC_LOCK = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Z"/></svg>', IC_OPEN = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,76H100V56a28,28,0,0,1,28-28c13.51,0,25.65,9.62,28.24,22.39a12,12,0,1,0,23.52-4.78C174.87,21.5,153.1,4,128,4A52.06,52.06,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76Zm-4,128H52V100H204Z"/></svg>';
+  for (const b of document.querySelectorAll(".lockbtn")) b.onclick = async () => {
+    if (!st) return;
+    try {
+      await hostCall("lock", { on: !st.locked });
+      poll(true);
+    } catch (e) {
+      alertBox2(e.message);
+    }
+  };
+  let autoT = null, autoEnd = 0, autoLabel = "";
+  for (const b of document.querySelectorAll(".autobtn")) b.onclick = () => {
+    S.auto = S.auto ? 0 : 1;
+    try {
+      localStorage.setItem("ws_host_settings", JSON.stringify(S));
+    } catch (e) {
+    }
+    scheduleAuto2();
+    paintAuto2();
+  };
+  setInterval(paintAuto2, 250);
+  $("logout").onclick = async () => {
+    try {
+      await api({ a: "logout" });
+    } catch (e) {
+    }
+    location.replace("index.html");
+  };
+  let dispWin = null;
+  async function openDisplay() {
+    if (!H) return;
+    const url = new URL("host.html", location.href);
+    url.search = "?display=" + H.pin;
+    let feat = "popup,width=1280,height=800";
+    try {
+      if ("getScreenDetails" in window) {
+        const sd = await window.getScreenDetails();
+        const other = sd.screens.find((x) => x !== sd.currentScreen);
+        if (other) feat = "popup,left=".concat(other.availLeft, ",top=").concat(other.availTop, ",width=").concat(other.availWidth, ",height=").concat(other.availHeight);
+      }
+    } catch (e) {
+    }
+    dispWin = window.open(url.href, "ws_display_" + H.pin, feat);
+    if (!dispWin) {
+      alertBox2("Your browser blocked the pop-up. Allow pop-ups for this site, then click the display button again.");
+      return;
+    }
+    WS.sound = false;
+    setSnd();
+    paintDisp2();
+  }
+  setInterval(paintDisp2, 1500);
+  for (const b of document.querySelectorAll(".popbtn")) b.onclick = openDisplay;
+  if (DISP) {
+    document.title = "Which Side? Display";
+    H = { pin: DISP };
+    openLobby2();
+    poll();
+    const fs = $("fshint");
+    fs.hidden = false;
+    document.addEventListener("click", () => {
+      try {
+        document.documentElement.requestFullscreen().catch(() => {
+        });
+      } catch (e) {
+      }
+      fs.hidden = true;
+    }, { once: true });
+    setTimeout(() => fs.hidden = true, 12e3);
+  } else
+    (async () => {
+      try {
+        const a = await api({ a: "auth" });
+        if (!a.teacher) {
+          location.replace("index.html");
+          return;
+        }
+        $("who").textContent = "Logged in as " + a.teacher;
+        const m = await api({ a: "mygame" });
+        if (m.pin) {
+          H = { pin: m.pin };
+          openLobby2();
+          poll();
+        } else setup2();
+      } catch (e) {
+        $("setupErr").textContent = e.message;
+        setup2();
+      }
+    })();
+}
+</script>
+</body>
+</html>

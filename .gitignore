@@ -1,0 +1,6 @@
+# Live games, saved games, question sets, teacher accounts and login sessions.
+# These hold student names and password hashes, so they never go to GitHub.
+data/*
+!data/.htaccess
+!data/index.html
+.DS_Store

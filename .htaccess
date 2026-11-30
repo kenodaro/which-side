@@ -1,0 +1,15 @@
+# Which Side? security headers for Apache / LiteSpeed.
+# Copyright (c) 2026 Ken Odaro. MIT licence.
+# If your site root already had an .htaccess, copy these lines into it instead of replacing it.
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "same-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Strict-Transport-Security "max-age=15552000" env=HTTPS
+</IfModule>
+<FilesMatch "^(README\.txt|SECURITY\.md|LICENSE)$">
+  <IfModule mod_authz_core.c>
+    Require all granted
+  </IfModule>
+</FilesMatch>

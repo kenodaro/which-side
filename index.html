@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- Which Side? Copyright (c) 2026 Ken Odaro. Released 30 November 2026 under the MIT licence (see LICENSE). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#0078d4">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Which Side? Teacher login</title>
+<link rel="stylesheet" href="core.css">
+<style>
+.wrap{max-width:1000px;min-height:100vh;display:grid;align-content:center}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:36px;align-items:center}
+.pic{position:relative;aspect-ratio:640/420;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border:3px solid var(--line);border-radius:4px}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.lead{color:var(--soft);font-size:17px;margin:12px 0 18px;max-width:46ch}
+.panel{background:var(--paper);border:3px solid var(--line);border-radius:6px;padding:22px}
+.panel h2{margin:0 0 4px;font-size:22px}
+.panel .sub{color:var(--soft);margin:0 0 6px;font-size:15px}
+.field{display:block;margin:14px 0}
+.field span{display:block;font-weight:700;font-size:15px;color:var(--soft);margin-bottom:6px}
+.field input{width:100%;min-height:52px;border:3px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:700 18px Archivo,system-ui,sans-serif;padding:0 14px}
+.field input:focus{outline:3px solid var(--hot);outline-offset:2px}
+.go{width:100%;justify-content:center}
+.err{color:var(--bad);font-weight:700;min-height:1.5em;margin:4px 0}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-weight:700}
+.links a{color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+@media(max-width:800px){.split{grid-template-columns:minmax(0,1fr)}.pic{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="split">
+    <div>
+      <h1>Which side?</h1>
+      <p class="lead">A live hypotenuse quiz. Log in, create a game, and your class joins by scanning the QR code on the board.</p>
+      <div class="pic"><svg id="art" viewBox="0 0 640 420" aria-hidden="true"></svg></div>
+    </div>
+    <div>
+      <form class="panel" id="loginF" hidden>
+        <h2>Teacher login</h2>
+        <label class="field"><span>Username</span><input id="lu" autocomplete="username" required></label>
+        <label class="field"><span>Password</span><input id="lp" type="password" autocomplete="current-password" required></label>
+        <div class="err" id="lerr"></div>
+        <button class="go hot"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M144.49,136.49l-40,40a12,12,0,0,1-17-17L107,140H24a12,12,0,0,1,0-24h83L87.51,96.49a12,12,0,0,1,17-17l40,40A12,12,0,0,1,144.49,136.49ZM200,28H136a12,12,0,0,0,0,24h52V204H136a12,12,0,0,0,0,24h64a12,12,0,0,0,12-12V40A12,12,0,0,0,200,28Z"/></svg> Log in</button>
+      </form>
+      <form class="panel" id="setupF" hidden>
+        <h2>Create your teacher account</h2>
+        <p class="sub">First time here. This account runs the games, and you can add colleagues later.</p>
+        <label class="field"><span>Username</span><input id="su" autocomplete="username" required minlength="3"></label>
+        <label class="field"><span>Password (8 characters or more)</span><input id="sp" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label class="field"><span>Type the password again</span><input id="sp2" type="password" autocomplete="new-password" required></label>
+        <label class="field" id="codeF"><span>Setup code</span><input id="scode" autocomplete="off" required placeholder="ABCD-1234" style="text-transform:uppercase"></label>
+        <p class="sub" id="codeHint" style="margin-top:-6px">Open <b>data/setup-code.php</b> in your hosting file manager to find it. This stops anyone else claiming the account first.</p>
+        <div class="err" id="serr"></div>
+        <button class="go hot"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M256,136a12,12,0,0,1-12,12h-8v8a12,12,0,0,1-24,0v-8h-8a12,12,0,0,1,0-24h8v-8a12,12,0,0,1,24,0v8h8A12,12,0,0,1,256,136Zm-54.81,56.28a12,12,0,1,1-18.38,15.44C169.12,191.42,145,172,108,172c-28.89,0-55.46,12.68-74.81,35.72a12,12,0,0,1-18.38-15.44A124.08,124.08,0,0,1,63.5,156.53a72,72,0,1,1,89,0A124,124,0,0,1,201.19,192.28ZM108,148a48,48,0,1,0-48-48A48.05,48.05,0,0,0,108,148Z"/></svg> Create account</button>
+      </form>
+      <div class="links"><a href="join.html"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M176,12H80A28,28,0,0,0,52,40V216a28,28,0,0,0,28,28h96a28,28,0,0,0,28-28V40A28,28,0,0,0,176,12ZM76,76H180V180H76Zm4-40h96a4,4,0,0,1,4,4V52H76V40A4,4,0,0,1,80,36Zm96,184H80a4,4,0,0,1-4-4V204H180v12A4,4,0,0,1,176,220Z"/></svg> Student? Join a game</a><a href="solo.html"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z"/></svg> Solo practice</a></div>
+    </div>
+  </div>
+  <footer class="credit">Which Side? v1.0 · Made by Ken Odaro · © 2026 · Free to use under the MIT licence</footer>
+</div>
+<script src="core.js?v=4"></script>
+<script>
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+{
+  const { $, sample, draw } = WS;
+  const s = sample("name");
+  $("art").innerHTML = draw(s.t, __spreadProps(__spreadValues({}, s.view), { clickable: false }));
+  async function api(body) {
+    const r = await fetch("api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ error: "The server did not reply. Is PHP running?" }));
+    if (j.error) throw new Error(j.error);
+    return j;
+  }
+  const go = () => location.replace("host.html");
+  api({ a: "auth" }).then((r) => {
+    if (r.teacher) return go();
+    (r.setup ? $("setupF") : $("loginF")).hidden = false;
+    if (r.codeFrom === "api") $("codeHint").textContent = "Use the SETUP_CODE you set at the top of api.php.";
+    (r.setup ? $("su") : $("lu")).focus();
+  }).catch((e) => {
+    $("loginF").hidden = false;
+    $("lerr").textContent = e.message;
+  });
+  $("loginF").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("lerr").textContent = "";
+    try {
+      await api({ a: "login", username: $("lu").value, password: $("lp").value });
+      go();
+    } catch (err) {
+      $("lerr").textContent = err.message;
+      $("lp").select();
+    }
+  });
+  $("setupF").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("serr").textContent = "";
+    if ($("sp").value !== $("sp2").value) {
+      $("serr").textContent = "The two passwords don't match.";
+      return;
+    }
+    try {
+      await api({ a: "setup", username: $("su").value, password: $("sp").value, code: $("scode").value });
+      go();
+    } catch (err) {
+      $("serr").textContent = err.message;
+    }
+  });
+}
+</script>
+</body>
+</html>

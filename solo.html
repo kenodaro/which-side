@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<!-- Which Side? Copyright (c) 2026 Ken Odaro. Released 30 November 2026 under the MIT licence (see LICENSE). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#0078d4">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Which Side? Hypotenuse</title>
+<style>
+/* VOICE: brisk classroom quiz for post-16 resit learners, grown-up not babyish
+   IDEA: the teacher's "Which Side?" slide come alive, drawn on squared maths paper
+   PICTURE: one big right-angled triangle on graph paper with the red-orange pointer arrow
+   COLOUR and TYPE: white squared paper, near-black ink, signal red-orange arrow, the slide's flat triangle fills; Archivo wide heavy caps + Archivo
+   LAYOUT: thin HUD, question line, stage dominates, answer buttons underneath; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f1,#101214);--paper:light-dark(#ffffff,#181b1f);--grid:light-dark(#dfe6ee,#252b32);--ink:light-dark(#121417,#eef0f2);--soft:light-dark(#5b626b,#a4abb3);--line:light-dark(#121417,#e8eaed);--hot:#ff4d1c;--ok:light-dark(#0b7d43,#3ddc8a);--bad:light-dark(#c8231a,#ff6b5e);--btn:light-dark(#121417,#eef0f2);--btnink:light-dark(#fff,#121417)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.ic{width:1.2em;height:1.2em;flex:none;vertical-align:-.22em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px max(4vw,14px) 28px}
+h1,.big,.qno{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-stretch:112%;letter-spacing:.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px);text-transform:uppercase}
+/* HUD */
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 0 12px;border-bottom:3px solid var(--line);margin-bottom:12px}
+.hud .mode{font-weight:700;margin-right:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--line);background:var(--paper);border-radius:6px}
+.team{padding:4px 10px;border:2px solid var(--line);border-radius:6px;opacity:.45;white-space:nowrap}
+.team.on{opacity:1;background:var(--btn);color:var(--btnink)}
+.askbar{display:flex;gap:16px;align-items:baseline;margin-bottom:10px}
+.ask{flex:1;font-weight:700;font-size:clamp(18px,2.4vw,24px);line-height:1.3;text-wrap:balance}
+.qno{font-size:28px;white-space:nowrap}
+.prog{height:6px;background:var(--grid);border-radius:3px;margin-bottom:10px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink);transition:width .3s}
+/* stage */
+.stage{position:relative;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border:3px solid var(--line);border-radius:4px;height:min(54vh,480px);min-height:290px;overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.stage.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.tbar{position:absolute;left:0;bottom:0;height:8px;background:var(--hot);width:0}
+.tbar.low{background:var(--bad)}
+.side{cursor:pointer}
+.side .hit{stroke:transparent;stroke-width:34;stroke-linecap:round}
+.side:hover .vis,.side:focus-visible .vis{stroke:var(--hot);stroke-width:9}
+.side:focus{outline:none}
+.lbl,.txt{font:800 15px Archivo,system-ui,sans-serif;letter-spacing:.06em;paint-order:stroke;stroke:var(--paper);stroke-width:5px}
+.txt{font-size:19px;letter-spacing:0}
+.vtx{font:800 26px Archivo,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:5px}
+/* answers */
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-top:12px}
+.ans{min-height:58px;border:3px solid var(--line);background:var(--paper);border-radius:6px;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 10px;text-align:center}
+@media(hover:hover){.ans:hover{background:var(--btn);color:var(--btnink)}}
+.ans kbd{font:700 13px Archivo,system-ui,sans-serif;border:2px solid currentColor;border-radius:4px;padding:0 6px;opacity:.6}
+.ans.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.ans.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.feedback{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px;min-height:58px}
+.feedback .msg{flex:1 1 300px;font-size:17px}
+.feedback .msg b{font-size:20px}
+.go{min-height:52px;padding:0 22px;border:0;border-radius:6px;background:var(--btn);color:var(--btnink);font-weight:800;font-size:18px;display:inline-flex;align-items:center;gap:10px}
+.go.hot{background:var(--hot);color:#fff}
+/* menu */
+.intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:end;padding:10px 0 20px;border-bottom:3px solid var(--line)}
+.intro p{margin:10px 0 0;max-width:52ch;color:var(--soft);font-size:17px}
+.rule{background:var(--btn);color:var(--btnink);padding:16px 18px;border-radius:4px;font-size:17px}
+.rule b{color:var(--hot)}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:20px 0}
+.card{border:3px solid var(--line);background:var(--paper);border-radius:6px;padding:0;text-align:left;display:flex;flex-direction:column}
+.card .thumb{height:140px;position:relative;border-bottom:3px solid var(--line);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px;overflow:hidden}
+.card .thumb svg{position:absolute;inset:0;width:100%;height:100%}
+.card .t{padding:12px 14px 14px}
+.card .t b{display:block;font-size:20px;font-weight:800}
+.card .t span{color:var(--soft);font-size:15px}
+.card .lv{font-size:13px;font-weight:700;color:var(--hot)!important}
+.card[aria-pressed=true]{outline:4px solid var(--hot);outline-offset:-1px}
+.card.boss{background:var(--btn);color:var(--btnink)}
+.card.boss .t span{color:inherit;opacity:.75}
+.settings{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+.settings label{display:block;font-size:14px;font-weight:700;color:var(--soft);margin-bottom:6px}
+.seg{display:inline-flex;border:3px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--paper);min-height:48px;padding:0 16px;font-weight:700;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.note{color:var(--soft);font-size:14px;margin-top:16px}
+/* results */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;padding:24px 0}
+.res .big{font-size:clamp(64px,14vw,140px)}
+.stats{display:grid;gap:10px;font-size:18px}
+.stats div{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid var(--grid);padding-bottom:6px}
+.stats b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats h3{margin:12px 0 0;font-size:15px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+[hidden]{display:none!important}
+@media(max-width:760px){.card{flex-direction:row}.card .thumb{width:120px;height:auto;min-height:110px;border-bottom:0;border-right:3px solid var(--line)}.intro,.res{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{height:46vh}.qno{font-size:22px}.hud .mode{flex-basis:100%}.modes{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.stage.shake{animation:none}.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="menu">
+  <div class="intro">
+    <div>
+      <h1>Which side?</h1>
+      <p>Find the hypotenuse, then prove you can find it when the triangle is turned, lettered, hidden in a real-life picture, or might not even be right-angled.</p>
+    </div>
+    <div class="rule">The <b>hypotenuse</b> is the side <b>opposite the right angle</b>. It never touches the little square, and it's always the <b>longest side</b>.</div>
+  </div>
+  <div class="modes" id="modes"></div>
+  <div class="settings">
+    <div><label>Players</label><div class="seg" data-k="teams"><button data-v="0"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z"/></svg> Solo</button><button data-v="1"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M125.18,156.94a64,64,0,1,0-82.36,0,100.23,100.23,0,0,0-39.49,32,12,12,0,0,0,19.35,14.2,76,76,0,0,1,122.64,0,12,12,0,0,0,19.36-14.2A100.33,100.33,0,0,0,125.18,156.94ZM44,108a40,40,0,1,1,40,40A40,40,0,0,1,44,108Zm206.1,97.67a12,12,0,0,1-16.78-2.57A76.31,76.31,0,0,0,172,172a12,12,0,0,1,0-24,40,40,0,1,0-10.3-78.67,12,12,0,1,1-6.16-23.19,64,64,0,0,1,57.64,110.8,100.23,100.23,0,0,1,39.49,32A12,12,0,0,1,250.1,205.67Z"/></svg> Two teams</button></div></div>
+    <div><label>Questions</label><div class="seg" data-k="n"><button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
+    <div><label>Timer per question</label><div class="seg" data-k="timer"><button data-v="0">Off</button><button data-v="20"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z"/></svg> 20s</button><button data-v="10"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z"/></svg> 10s</button></div></div>
+    <button class="go hot" id="start"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></svg> Start</button>
+  </div>
+  <p class="note">Every game gets harder as it goes. Two teams take turns. Keys: 1 to 4 to answer, Enter for next.</p>
+</section>
+
+<section id="game" hidden>
+  <div class="hud">
+    <span class="mode" id="hMode"></span>
+    <span id="hTeams" class="row" hidden><span class="team" id="tA">Team A <b id="sA">0</b></span><span class="team" id="tB">Team B <b id="sB">0</b></span></span>
+    <span class="pill" id="hScore"></span>
+    <span class="pill" title="Streak"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M177.62,159.6a52,52,0,0,1-34,34,12.2,12.2,0,0,1-3.6.55,12,12,0,0,1-3.6-23.45,28,28,0,0,0,18.32-18.32,12,12,0,0,1,22.9,7.2ZM220,144a92,92,0,0,1-184,0c0-28.81,11.27-58.18,33.48-87.28a12,12,0,0,1,17.9-1.33L107.07,74.5,127,19.89a12,12,0,0,1,18.94-5.12C168.2,33.25,220,82.85,220,144Zm-24,0c0-41.71-30.61-78.39-52.52-99.29l-20.21,55.4a12,12,0,0,1-19.63,4.5L80.71,82.36C67,103.38,60,124.06,60,144a68,68,0,0,0,136,0Z"/></svg> <span id="hStreak">0</span></span>
+    <button class="iconbtn" id="snd" aria-label="Sound on"></button>
+    <button class="iconbtn" id="full" aria-label="Full screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M220,48V96a12,12,0,0,1-24,0V77l-35.51,35.52a12,12,0,0,1-17-17L179,60H160a12,12,0,0,1,0-24h48A12,12,0,0,1,220,48ZM95.51,143.51,60,179V160a12,12,0,0,0-24,0v48a12,12,0,0,0,12,12H96a12,12,0,0,0,0-24H77l35.52-35.51a12,12,0,0,0-17-17ZM208,148a12,12,0,0,0-12,12v19l-35.51-35.52a12,12,0,0,0-17,17L179,196H160a12,12,0,0,0,0,24h48a12,12,0,0,0,12-12V160A12,12,0,0,0,208,148ZM77,60H96a12,12,0,0,0,0-24H48A12,12,0,0,0,36,48V96a12,12,0,0,0,24,0V77l35.51,35.52a12,12,0,0,0,17-17Z"/></svg></button>
+    <button class="iconbtn" id="home" aria-label="Back to menu"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z"/></svg></button>
+  </div>
+  <div class="askbar"><div class="ask" id="ask" aria-live="polite"></div><div class="qno" id="qno"></div></div>
+  <div class="prog"><i id="prog"></i></div>
+  <div class="stage" id="stage"><svg id="svg" viewBox="0 0 640 420" role="img" aria-label="Triangle diagram"></svg><div class="tbar" id="tbar"></div></div>
+  <div class="answers" id="answers"></div>
+  <div class="feedback"><span class="msg" id="msg" aria-live="polite"></span><button class="go" id="hint"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M180,232a12,12,0,0,1-12,12H88a12,12,0,0,1,0-24h80A12,12,0,0,1,180,232Zm40-128a91.51,91.51,0,0,1-35.17,72.35A12.26,12.26,0,0,0,180,186v2a20,20,0,0,1-20,20H96a20,20,0,0,1-20-20v-2a12,12,0,0,0-4.7-9.51A91.57,91.57,0,0,1,36,104.52C35.73,54.69,76,13.2,125.79,12A92,92,0,0,1,220,104Zm-24,0a68,68,0,0,0-69.65-68C89.56,36.88,59.8,67.55,60,104.38a67.71,67.71,0,0,0,26.1,53.19A35.87,35.87,0,0,1,100,184h56.1A36.13,36.13,0,0,1,170,157.49,67.68,67.68,0,0,0,196,104Zm-20.07-5.32a48.5,48.5,0,0,0-31.91-40,12,12,0,0,0-8,22.62,24.31,24.31,0,0,1,16.09,20,12,12,0,0,0,23.86-2.64Z"/></svg> Hint</button><button class="go hot" id="next" hidden></button></div>
+</section>
+
+<footer id="soloCredit" class="credit">Which Side? v1.0 · Made by Ken Odaro · © 2026 · Free to use under the MIT licence</footer>
+
+<section id="end" hidden>
+  <div class="res">
+    <div><div class="note" id="eMode" style="margin:0 0 6px;font-size:17px"></div><div class="big" id="eBig"></div><p id="eLine" style="font-size:20px;margin:8px 0 0"></p></div>
+    <div class="stats" id="eStats"></div>
+  </div>
+  <div class="row"><button class="go hot" id="again"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/></svg> Play again</button><button class="go" id="menuBtn"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z"/></svg> Choose mode</button></div>
+</section>
+
+</div>
+<script>
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+{
+  let fit2 = function(raw, lv, o = {}) {
+    const W = 640, H = 420, pad = o.pad || 96;
+    const rot = o.rot != null ? o.rot : lv < 0.3 ? pick([0, 90, 180, 270]) : lv < 0.7 ? pick([0, 45, 90, 135, 180, 225, 270, 315]) + rnd(-12, 12) : rnd(0, 360);
+    const flip = o.flip != null ? o.flip : Math.random() < 0.5, t = rot * Math.PI / 180, P = {};
+    for (const k in raw) {
+      let [x, y] = raw[k];
+      if (flip) x = -x;
+      P[k] = [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)];
+    }
+    const xs = Object.values(P).map((p) => p[0]), ys = Object.values(P).map((p) => p[1]);
+    const mnx = Math.min(...xs), mxx = Math.max(...xs), mny = Math.min(...ys), mxy = Math.max(...ys);
+    const sc = Math.min((W - 2 * pad) / (mxx - mnx || 1), (H - 2 * pad) / (mxy - mny || 1)) * (o.noShrink || lv < 0.5 ? 1 : rnd(0.78, 1));
+    const ox = W / 2 - (mnx + mxx) / 2 * sc, oy = H / 2 - (mny + mxy) / 2 * sc + (o.dy || 0);
+    for (const k in P) P[k] = [P[k][0] * sc + ox, P[k][1] * sc + oy];
+    return P;
+  }, setM2 = function(t, M) {
+    t.M = M;
+    t.role = { h: "hyp" };
+    t.role[M === "A" ? "a" : "b"] = "adj";
+    t.role[M === "A" ? "b" : "a"] = "opp";
+    return t;
+  }, makeTri2 = function(lv, o = {}) {
+    let a = o.a, b = o.b;
+    if (a == null) {
+      const r = lv < 0.3 ? rnd(0.55, 1) : lv < 0.7 ? rnd(0.4, 1) : pick([rnd(0.25, 0.45), rnd(0.9, 1), rnd(0.4, 1)]);
+      a = 1;
+      b = r;
+      if (Math.random() < 0.5) [a, b] = [b, a];
+    }
+    const t = { P: fit2({ C: [0, 0], A: [a, 0], B: [0, -b] }, lv, o), right: true, fill: o.fill || pick(FILLS) };
+    return setM2(t, Math.random() < 0.5 ? "A" : "B");
+  }, angleTri2 = function(ang, lv) {
+    const r = (d) => d * Math.PI / 180, b = Math.sin(r(ang.B)), c = Math.sin(r(ang.C));
+    const t = { P: fit2({ A: [0, 0], B: [c, 0], C: [b * Math.cos(r(ang.A)), -b * Math.sin(r(ang.A))] }, lv, { rot: rnd(0, 360) }), right: ang.C === 90, fill: pick(FILLS), ang };
+    return setM2(t, "A");
+  }, letter2 = function(t) {
+    const s = shuffle(pick(["ABC", "PQR", "XYZ", "LMN", "DEF", "JKL", "RST"]).split(""));
+    t.L = { A: s[0], B: s[1], C: s[2] };
+    return t;
+  }, frame2 = function(t, s) {
+    const [p1, p2] = ends(t, s), m = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], d = unit(p1, p2);
+    let n = [-d[1], d[0]];
+    const o = third(t, s);
+    if ((o[0] - m[0]) * n[0] + (o[1] - m[1]) * n[1] > 0) n = [-n[0], -n[1]];
+    return { m, d, n };
+  }, sector2 = function(V, p1, p2, R, fill, sw = 3) {
+    const u1 = unit(V, p1), u2 = unit(V, p2), sg = u1[0] * u2[1] - u1[1] * u2[0] > 0 ? 1 : 0;
+    return '<path d="M'.concat(f(V[0]), ",").concat(f(V[1]), " L").concat(f(V[0] + u1[0] * R), ",").concat(f(V[1] + u1[1] * R), " A").concat(f(R), " ").concat(f(R), " 0 0 ").concat(sg, " ").concat(f(V[0] + u2[0] * R), ",").concat(f(V[1] + u2[1] * R), ' Z" fill="').concat(fill, '" stroke="var(--line)" stroke-width="').concat(sw, '"/>');
+  }, textAlong2 = function(t, s, off, word, col) {
+    const { m, d, n } = frame2(t, s), p = [m[0] + n[0] * off, m[1] + n[1] * off];
+    let deg = Math.atan2(d[1], d[0]) * 180 / Math.PI;
+    if (deg > 90) deg -= 180;
+    if (deg < -90) deg += 180;
+    return '<text class="lbl" x="'.concat(f(p[0]), '" y="').concat(f(p[1]), '" fill="').concat(col, '" text-anchor="middle" dominant-baseline="middle" transform="rotate(').concat(f(deg), " ").concat(f(p[0]), " ").concat(f(p[1]), ')">').concat(word, "</text>");
+  }, sceneBack2 = function(t, sc) {
+    const { A, B, C } = t.P, xs = [A[0], B[0], C[0]], x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60, w = Math.sign(C[0] - A[0]) || 1;
+    let h = "";
+    const ground = (col) => '<rect x="'.concat(f(x0), '" y="').concat(f(C[1]), '" width="').concat(f(x1 - x0), '" height="16" fill="').concat(col, '"/><line x1="').concat(f(x0), '" y1="').concat(f(C[1]), '" x2="').concat(f(x1), '" y2="').concat(f(C[1]), '" stroke="var(--line)" stroke-width="3"/>');
+    if (sc === "ladder") {
+      const wx = w > 0 ? C[0] + 3 : C[0] - 31, top = B[1] - 34;
+      h += '<rect x="'.concat(f(wx), '" y="').concat(f(top), '" width="28" height="').concat(f(C[1] - top), '" fill="#b5523b" stroke="var(--line)" stroke-width="3"/>');
+      for (let y = top + 14, i = 0; y < C[1]; y += 14, i++) h += '<line x1="'.concat(f(wx), '" y1="').concat(f(y), '" x2="').concat(f(wx + 28), '" y2="').concat(f(y), '" stroke="#7d3424" stroke-width="2"/><line x1="').concat(f(wx + (i % 2 ? 9 : 19)), '" y1="').concat(f(y - 14), '" x2="').concat(f(wx + (i % 2 ? 9 : 19)), '" y2="').concat(f(y), '" stroke="#7d3424" stroke-width="2"/>');
+      h += ground("#7f9a4e");
+    } else if (sc === "ramp" || sc === "kite") h += ground(sc === "ramp" ? "#9aa0a6" : "#7f9a4e");
+    else if (sc === "tv") {
+      const D = [A[0] + B[0] - C[0], A[1] + B[1] - C[1]], mx = (C[0] + A[0]) / 2;
+      h += '<line x1="'.concat(f(mx), '" y1="').concat(f(C[1]), '" x2="').concat(f(mx), '" y2="').concat(f(C[1] + 26), '" stroke="var(--line)" stroke-width="8"/><line x1="').concat(f(mx - 40), '" y1="').concat(f(C[1] + 28), '" x2="').concat(f(mx + 40), '" y2="').concat(f(C[1] + 28), '" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>');
+      h += '<polygon points="'.concat([C, A, D, B].map((p) => p.map(f).join(",")).join(" "), '" fill="#1c2230" stroke="var(--line)" stroke-width="12" stroke-linejoin="round"/>');
+    }
+    return h;
+  }, sceneFront2 = function(t, sc) {
+    const { A, B } = t.P;
+    let h = "";
+    if (sc === "ladder") {
+      const d = unit(A, B), n = [-d[1], d[0]], L = slen(t, "h");
+      for (const s of [-10, 10]) h += '<line x1="'.concat(f(A[0] + n[0] * s), '" y1="').concat(f(A[1] + n[1] * s), '" x2="').concat(f(B[0] + n[0] * s), '" y2="').concat(f(B[1] + n[1] * s), '" stroke="#8a5a2b" stroke-width="5"/>');
+      for (let k = 1; k < 9; k++) {
+        const p = [A[0] + d[0] * L * k / 9, A[1] + d[1] * L * k / 9];
+        h += '<line x1="'.concat(f(p[0] - n[0] * 10), '" y1="').concat(f(p[1] - n[1] * 10), '" x2="').concat(f(p[0] + n[0] * 10), '" y2="').concat(f(p[1] + n[1] * 10), '" stroke="#8a5a2b" stroke-width="4"/>');
+      }
+    } else if (sc === "kite") {
+      const K = [B[0], B[1] - 22];
+      h += '<polygon points="'.concat(f(K[0]), ",").concat(f(K[1] - 20), " ").concat(f(K[0] + 15), ",").concat(f(K[1]), " ").concat(f(K[0]), ",").concat(f(B[1]), " ").concat(f(K[0] - 15), ",").concat(f(K[1]), '" fill="#e0218a" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>');
+      const sx = Math.sign(A[0] - B[0]) || 1, tx = K[0] - 15 * sx;
+      h += '<path d="M'.concat(f(tx), ",").concat(f(K[1]), " q").concat(-12 * sx, ",-10 ").concat(-24 * sx, ",0 q").concat(-12 * sx, ",10 ").concat(-24 * sx, ',0" fill="none" stroke="var(--line)" stroke-width="2"/>');
+      h += '<circle cx="'.concat(f(A[0]), '" cy="').concat(f(A[1] - 4), '" r="7" fill="var(--line)"/>');
+    }
+    return h;
+  }, draw2 = function(t, o = {}) {
+    var _a, _b, _c, _d;
+    const { A, B, C } = t.P, ink = o.stroke || "var(--line)";
+    let h = o.scene ? sceneBack2(t, o.scene) : "";
+    h += '<polygon points="'.concat([A, B, C].map((p) => p.map(f).join(",")).join(" "), '" fill="').concat(o.fill || t.fill, '" fill-opacity="').concat((_a = o.fop) != null ? _a : 1, '" stroke="none"/>');
+    if ((_b = o.marker) != null ? _b : t.right) {
+      const ua = unit(C, A), ub = unit(C, B), r = Math.min(22, Math.min(slen(t, "a"), slen(t, "b")) * 0.16);
+      h += '<path d="M'.concat(f(C[0] + ua[0] * r), ",").concat(f(C[1] + ua[1] * r), " L").concat(f(C[0] + (ua[0] + ub[0]) * r), ",").concat(f(C[1] + (ua[1] + ub[1]) * r), " L").concat(f(C[0] + ub[0] * r), ",").concat(f(C[1] + ub[1] * r), '" fill="none" stroke="').concat(ink, '" stroke-width="3"/>');
+    }
+    if (o.angle) {
+      const V = t.P[t.M], [k1, k2] = others(t.M);
+      h += sector2(V, t.P[k1], t.P[k2], Math.min(42, slen(t, "h") * 0.16), "#ffe600");
+    }
+    for (const k in o.angTexts || {}) {
+      const V = t.P[k], [k1, k2] = others(k), u1 = unit(V, t.P[k1]), u2 = unit(V, t.P[k2]), bi = unit([0, 0], [u1[0] + u2[0], u1[1] + u2[1]]);
+      const R = 26, big = t.ang[k] < 40 ? 64 : 50, p = [V[0] + bi[0] * big, V[1] + bi[1] * big], hot = o.angHot === k;
+      h += sector2(V, t.P[k1], t.P[k2], R, hot ? "var(--hot)" : "rgba(255,255,255,.55)", 2);
+      h += '<text class="txt" x="'.concat(f(p[0]), '" y="').concat(f(p[1]), '" fill="').concat(hot ? "var(--hot)" : "var(--ink)", '" text-anchor="middle" dominant-baseline="middle">').concat(o.angTexts[k], "</text>");
+    }
+    if (o.scene) h += sceneFront2(t, o.scene);
+    if (o.alt) {
+      const d = unit(A, B), L = (C[0] - A[0]) * d[0] + (C[1] - A[1]) * d[1], F = [A[0] + d[0] * L, A[1] + d[1] * L];
+      const xy = 'x1="'.concat(f(C[0]), '" y1="').concat(f(C[1]), '" x2="').concat(f(F[0]), '" y2="').concat(f(F[1]), '"'), col = o.badSide === "alt" ? "var(--bad)" : ink;
+      h += o.clickable ? '<g class="side" data-s="alt" tabindex="0" role="button" aria-label="Dashed line"><line class="hit" '.concat(xy, '/><line class="vis" ').concat(xy, ' stroke="').concat(col, '" stroke-width="4" stroke-dasharray="10 8"/></g>') : "<line ".concat(xy, ' stroke="').concat(col, '" stroke-width="4" stroke-dasharray="10 8"/>');
+    }
+    for (const s of ["h", "a", "b"]) {
+      const [p1, p2] = ends(t, s);
+      let col = ink, w = 5;
+      if (o.good === s) {
+        col = "var(--ok)";
+        w = 10;
+      } else if (o.badSide === s) {
+        col = "var(--bad)";
+        w = 10;
+      }
+      const xy = 'x1="'.concat(f(p1[0]), '" y1="').concat(f(p1[1]), '" x2="').concat(f(p2[0]), '" y2="').concat(f(p2[1]), '"'), dash = ((_c = o.dash) == null ? void 0 : _c[s]) && w === 5 ? ' stroke-dasharray="12 9"' : "";
+      h += o.clickable ? '<g class="side" data-s="'.concat(s, '" tabindex="0" role="button" aria-label="Side ').concat("hab".indexOf(s) + 1, '"><line class="hit" ').concat(xy, '/><line class="vis" ').concat(xy, ' stroke="').concat(col, '" stroke-width="').concat(w, '" stroke-linecap="round"/></g>') : "<line ".concat(xy, ' stroke="').concat(col, '" stroke-width="').concat(w, '" stroke-linecap="round"').concat(dash, "/>");
+    }
+    if (o.ring) {
+      const V = t.P[o.ring];
+      h += '<circle cx="'.concat(f(V[0]), '" cy="').concat(f(V[1]), '" r="26" fill="none" stroke="var(--ok)" stroke-width="6"/>');
+    }
+    if (o.arrow) {
+      const { m, n } = frame2(t, o.arrow), tip = [m[0] + n[0] * 10, m[1] + n[1] * 10], ang = Math.atan2(-n[1], -n[0]);
+      const pts = [[0, 0], [-22, -18], [-22, -8], [-52, -8], [-52, 8], [-22, 8], [-22, 18]].map(([x, y]) => [tip[0] + x * Math.cos(ang) - y * Math.sin(ang), tip[1] + x * Math.sin(ang) + y * Math.cos(ang)]);
+      h += '<polygon points="'.concat(pts.map((p) => p.map(f).join(",")).join(" "), '" fill="var(--hot)" stroke="#7a1a00" stroke-width="2" stroke-linejoin="round"/>');
+    }
+    if (o.L) {
+      const g = centroid(t);
+      for (const k of ["A", "B", "C"]) {
+        const u = unit(g, t.P[k]), p = [t.P[k][0] + u[0] * 24, t.P[k][1] + u[1] * 24];
+        h += '<text class="vtx" x="'.concat(f(p[0]), '" y="').concat(f(p[1]), '" text-anchor="middle" dominant-baseline="middle">').concat(t.L[k], "</text>");
+      }
+    }
+    for (const s in o.sideTexts || {}) h += textAlong2(t, s, o.arrow === s ? 70 : 24, o.sideTexts[s], "var(--ink)").replace('class="lbl"', 'class="txt"');
+    for (const s of o.labels || []) {
+      const word = { hyp: "HYPOTENUSE", opp: "OPPOSITE", adj: "ADJACENT" }[t.role[s]], busy = o.arrow === s || ((_d = o.sideTexts) == null ? void 0 : _d[s]);
+      if (o.arrow === s) {
+        const { m, n } = frame2(t, s), p = [m[0] + n[0] * 64, m[1] + n[1] * 64], anc = n[0] > 0.35 ? "start" : n[0] < -0.35 ? "end" : "middle";
+        if (anc === "middle") p[1] += n[1] * 10;
+        h += '<text class="lbl" x="'.concat(f(p[0]), '" y="').concat(f(p[1]), '" fill="').concat(s === o.good ? "var(--ok)" : "var(--ink)", '" text-anchor="').concat(anc, '" dominant-baseline="middle">').concat(word, "</text>");
+      } else h += textAlong2(t, s, busy ? 50 : 24, word, s === o.good || t.role[s] === "hyp" && !o.good ? "var(--ok)" : "var(--ink)");
+    }
+    if (o.note) h += '<text x="16" y="404" style="font:italic 600 15px Archivo,system-ui,sans-serif" fill="var(--soft)">'.concat(o.note, "</text>");
+    return h;
+  }, beep2 = function(good) {
+    if (!sound) return;
+    try {
+      ac = ac || new AudioContext();
+      const t = ac.currentTime, notes = good ? [660, 990] : [220, 165];
+      notes.forEach((fr, i) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = good ? "triangle" : "square";
+        o.frequency.value = fr;
+        g.gain.setValueAtTime(1e-4, t + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(good ? 0.18 : 0.07, t + i * 0.09 + 0.01);
+        g.gain.exponentialRampToValueAtTime(1e-4, t + i * 0.09 + 0.16);
+        o.connect(g).connect(ac.destination);
+        o.start(t + i * 0.09);
+        o.stop(t + i * 0.09 + 0.18);
+      });
+    } catch (e) {
+    }
+  }, setSnd2 = function() {
+    $("snd").innerHTML = sound ? IC.on : IC.off;
+    $("snd").setAttribute("aria-label", sound ? "Sound on" : "Sound off");
+  }, save2 = function() {
+    try {
+      localStorage.setItem("whichside", JSON.stringify(S));
+    } catch (e) {
+    }
+  }, syncSeg2 = function() {
+    for (const g of document.querySelectorAll(".seg")) for (const b of g.children) b.setAttribute("aria-pressed", String(S[g.dataset.k]) === b.dataset.v);
+  }, menu2 = function() {
+    $("modes").innerHTML = Object.entries(MODES).map(([k, m]) => {
+      const q = k === "mixed" ? GEN.context(0.2) : GEN[k](k === "angles" ? 0.2 : 0.35);
+      return '<button class="card'.concat(m.boss ? " boss" : "", '" data-m="').concat(k, '" aria-pressed="').concat(S.mode === k, '"><span class="thumb"><svg viewBox="0 0 640 420" aria-hidden="true">').concat(draw2(q.t, __spreadProps(__spreadValues({}, q.view), { clickable: false })), '</svg></span><span class="t"><span class="lv">').concat(m.lv, "</span><b>").concat(m.name, "</b><span>").concat(m.desc, "</span></span></button>");
+    }).join("");
+    syncSeg2();
+    show2("menu");
+  }, show2 = function(id) {
+    for (const s of ["menu", "game", "end"]) $(s).hidden = s !== id;
+    $("soloCredit").hidden = id !== "menu";
+    window.scrollTo(0, 0);
+  }, start2 = function() {
+    clearG2();
+    G = { n: S.n, i: 0, score: [0, 0], streak: 0, best: 0, t0: Date.now(), types: {} };
+    $("hMode").textContent = MODES[S.mode].name + (S.timer ? " \xB7 ".concat(S.timer, "s") : "");
+    $("hTeams").hidden = !S.teams;
+    $("hScore").hidden = !!S.teams;
+    show2("game");
+    ask2();
+  }, clearG2 = function() {
+    if (G) {
+      clearTimeout(G.auto);
+      clearInterval(G.tick);
+    }
+  }, ask2 = function() {
+    const lv = G.n > 1 ? G.i / (G.n - 1) : 0, q = GEN[S.mode](lv);
+    q.type = q.type || S.mode;
+    G.q = q;
+    G.locked = false;
+    $("ask").textContent = (S.teams ? "Team ".concat("AB"[G.i % 2], ": ") : "") + q.ask;
+    $("qno").textContent = "".concat(G.i + 1, "/").concat(G.n);
+    $("prog").style.width = G.i / G.n * 100 + "%";
+    $("svg").innerHTML = draw2(q.t, q.view);
+    const o = q.options || [];
+    $("answers").innerHTML = o.map(([v, t], i) => '<button class="ans" data-v="'.concat(v, '"><kbd>').concat(i + 1, "</kbd>").concat(t, "</button>")).join("");
+    $("answers").hidden = !o.length;
+    $("msg").textContent = q.kind === "tap" ? "Click a side, or Tab to it and press Enter." : "";
+    $("next").hidden = true;
+    $("hint").hidden = false;
+    hud2();
+    clearInterval(G.tick);
+    $("tbar").style.width = "0";
+    $("tbar").classList.remove("low");
+    if (S.timer) {
+      const end3 = Date.now() + S.timer * 1e3;
+      G.tick = setInterval(() => {
+        const left = end3 - Date.now();
+        $("tbar").style.width = Math.max(0, left / (S.timer * 1e3) * 100) + "%";
+        $("tbar").classList.toggle("low", left < 3e3);
+        if (left <= 0) resolve2(null);
+      }, 100);
+    }
+  }, hud2 = function() {
+    $("hScore").textContent = "".concat(G.score[0], " / ").concat(G.i + (G.locked ? 1 : 0));
+    $("hStreak").textContent = G.streak;
+    $("sA").textContent = G.score[0];
+    $("sB").textContent = G.score[1];
+    $("tA").classList.toggle("on", G.i % 2 === 0);
+    $("tB").classList.toggle("on", G.i % 2 === 1);
+  }, resolve2 = function(v) {
+    if (G.locked) return;
+    G.locked = true;
+    clearInterval(G.tick);
+    const q = G.q, ok = v === q.answer, team = S.teams ? G.i % 2 : 0, ty = G.types[q.type] = G.types[q.type] || { c: 0, n: 0 };
+    ty.n++;
+    if (ok) {
+      ty.c++;
+      G.score[team]++;
+      G.streak++;
+      G.best = Math.max(G.best, G.streak);
+    } else G.streak = 0;
+    beep2(ok);
+    const bad = ["h", "a", "b", "alt"].includes(v) && !ok ? v : null;
+    $("svg").innerHTML = draw2(q.t, __spreadProps(__spreadValues({}, q.reveal), { badSide: bad }));
+    for (const b of $("answers").children) {
+      if (b.dataset.v === q.answer) b.classList.add("right");
+      else if (b.dataset.v === v) b.classList.add("wrong");
+    }
+    if (!ok) {
+      $("stage").classList.remove("shake");
+      void $("stage").offsetWidth;
+      $("stage").classList.add("shake");
+    }
+    $("msg").innerHTML = ok ? '<b style="color:var(--ok)">'.concat(IC.ok, " Correct!</b>").concat(G.streak >= 3 ? " ".concat(G.streak, " in a row.") : "") : '<b style="color:var(--bad)">'.concat(v === null ? IC.time + " Time's up." : IC.no + " Not quite.", "</b> ").concat(q.explain);
+    $("hint").hidden = true;
+    $("next").hidden = false;
+    $("next").innerHTML = (G.i === G.n - 1 ? "See results " : "Next ") + IC.next;
+    $("next").focus({ preventScroll: true });
+    hud2();
+    if (ok && !S.teams) G.auto = setTimeout(next2, 1300);
+  }, next2 = function() {
+    clearTimeout(G.auto);
+    if (!G.locked) return;
+    G.i++;
+    G.i >= G.n ? end2() : ask2();
+  }, end2 = function() {
+    clearG2();
+    const secs = Math.round((Date.now() - G.t0) / 1e3), tm = "".concat(Math.floor(secs / 60), ":").concat(String(secs % 60).padStart(2, "0"));
+    $("eMode").textContent = MODES[S.mode].name + (S.teams ? " \xB7 two teams" : "") + (S.timer ? " \xB7 ".concat(S.timer, "s timer") : "");
+    let rows = "";
+    if (S.teams) {
+      const [a, b] = G.score, na = Math.ceil(G.n / 2), nb = Math.floor(G.n / 2);
+      $("eBig").textContent = "".concat(a, " : ").concat(b);
+      $("eLine").innerHTML = a === b ? "A draw. Tie-break round?" : "".concat(IC.trophy, " Team ").concat(a > b ? "A" : "B", " wins");
+      rows = "<div>Team A<b>".concat(a, " / ").concat(na, "</b></div><div>Team B<b>").concat(b, " / ").concat(nb, "</b></div>");
+    } else {
+      const s = G.score[0], pc = Math.round(s / G.n * 100);
+      $("eBig").textContent = "".concat(s, "/").concat(G.n);
+      $("eLine").textContent = pc === 100 ? "Perfect. Try the next level, or turn the timer on." : pc >= 70 ? "Solid. Go again and push for full marks." : "Read the rule card, then have another go.";
+      rows = "<div>Accuracy<b>".concat(pc, "%</b></div>");
+    }
+    rows += "<div>Best streak<b>".concat(G.best, "</b></div><div>Time<b>").concat(tm, "</b></div>");
+    const ty = Object.entries(G.types);
+    if (ty.length > 1) rows += "<h3>By question type</h3>" + ty.map(([k, v]) => "<div>".concat(TYPE_NAMES[k], "<b>").concat(v.c, " / ").concat(v.n, "</b></div>")).join("");
+    $("eStats").innerHTML = rows;
+    show2("end");
+    $("again").focus({ preventScroll: true });
+  };
+  var fit = fit2, setM = setM2, makeTri = makeTri2, angleTri = angleTri2, letter = letter2, frame = frame2, sector = sector2, textAlong = textAlong2, sceneBack = sceneBack2, sceneFront = sceneFront2, draw = draw2, beep = beep2, setSnd = setSnd2, save = save2, syncSeg = syncSeg2, menu = menu2, show = show2, start = start2, clearG = clearG2, ask = ask2, hud = hud2, resolve = resolve2, next = next2, end = end2;
+  const IC = { on: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M157.27,21.22a12,12,0,0,0-12.64,1.31L75.88,76H32A20,20,0,0,0,12,96v64a20,20,0,0,0,20,20H75.88l68.75,53.47A12,12,0,0,0,164,224V32A12,12,0,0,0,157.27,21.22ZM36,100H68v56H36Zm104,99.46L92,162.13V93.87l48-37.33ZM212,128a44,44,0,0,1-11,29.11,12,12,0,1,1-18-15.88,20,20,0,0,0,0-26.43,12,12,0,0,1,18-15.86A43.94,43.94,0,0,1,212,128Zm40,0a83.87,83.87,0,0,1-21.39,56,12,12,0,0,1-17.89-16,60,60,0,0,0,0-80,12,12,0,1,1,17.88-16A83.87,83.87,0,0,1,252,128Z"/></svg>', off: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M56.88,31.93A12,12,0,1,0,39.12,48.07L64.51,76H32A20,20,0,0,0,12,96v64a20,20,0,0,0,20,20H75.88l68.75,53.47A12,12,0,0,0,164,224V185.44l35.12,38.63a12,12,0,0,0,17.76-16.14ZM36,100H68v56H36Zm104,99.46L92,162.13V106.24L140,159Zm-31-134a12,12,0,0,1,2.11-16.84l33.51-26.07A12,12,0,0,1,164,32V94.94a12,12,0,0,1-24,0V56.54l-14.15,11A12,12,0,0,1,109,65.44Zm74,49.35a12,12,0,0,1,18-15.85,44,44,0,0,1,5.55,50.21,12,12,0,0,1-21-11.55A19.67,19.67,0,0,0,188,128,20,20,0,0,0,183,114.79ZM252,128a84.18,84.18,0,0,1-19.11,53.35,12,12,0,1,1-18.53-15.25A60,60,0,0,0,212.73,88a12,12,0,1,1,17.88-16A83.87,83.87,0,0,1,252,128Z"/></svg>', ok: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M176.49,95.51a12,12,0,0,1,0,17l-56,56a12,12,0,0,1-17,0l-24-24a12,12,0,1,1,17-17L112,143l47.51-47.52A12,12,0,0,1,176.49,95.51ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Z"/></svg>', no: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M168.49,104.49,145,128l23.52,23.51a12,12,0,0,1-17,17L128,145l-23.51,23.52a12,12,0,0,1-17-17L111,128,87.51,104.49a12,12,0,0,1,17-17L128,111l23.51-23.52a12,12,0,0,1,17,17ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Z"/></svg>', trophy: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,60H212V48a12,12,0,0,0-12-12H56A12,12,0,0,0,44,48V60H24A20,20,0,0,0,4,80V96a44.05,44.05,0,0,0,44,44h.77A84.18,84.18,0,0,0,116,195.15V212H96a12,12,0,0,0,0,24h64a12,12,0,0,0,0-24H140V195.11c30.94-4.51,56.53-26.2,67-55.11h1a44.05,44.05,0,0,0,44-44V80A20,20,0,0,0,232,60ZM28,96V84H44v28c0,1.21,0,2.41.09,3.61A20,20,0,0,1,28,96Zm160,15.1c0,33.33-26.71,60.65-59.54,60.9A60,60,0,0,1,68,112V60H188ZM228,96a20,20,0,0,1-16.12,19.62c.08-1.5.12-3,.12-4.52V84h16Z"/></svg>', next: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z"/></svg>', time: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z"/></svg>' };
+  const $ = (id) => document.getElementById(id);
+  const FILLS = ["#7030a0", "#0070c0", "#00b050", "#002060", "#c00000", "#92d050", "#00b0f0", "#ffc000", "#b48cf0"];
+  const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const shuffle = (a) => {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = ri(0, i);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const f = (v) => v.toFixed(1);
+  const ends = (t, s) => s === "h" ? [t.P.A, t.P.B] : s === "a" ? [t.P.C, t.P.A] : [t.P.C, t.P.B];
+  const endKeys = { h: ["A", "B"], a: ["C", "A"], b: ["C", "B"] };
+  const sname = (t, s) => endKeys[s].map((k) => t.L[k]).sort().join("");
+  const third = (t, s) => s === "h" ? t.P.C : s === "a" ? t.P.B : t.P.A;
+  const unit = (p, q) => {
+    const v = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...v) || 1;
+    return [v[0] / l, v[1] / l];
+  };
+  const slen = (t, s) => {
+    const [p, q] = ends(t, s);
+    return Math.hypot(p[0] - q[0], p[1] - q[1]);
+  };
+  const centroid = (t) => [(t.P.A[0] + t.P.B[0] + t.P.C[0]) / 3, (t.P.A[1] + t.P.B[1] + t.P.C[1]) / 3];
+  const others = (k) => ["A", "B", "C"].filter((x) => x !== k);
+  const sideOpts = (t) => shuffle(["h", "a", "b"].map((s) => [s, sname(t, s)]));
+  const HINT_HYP = "Find the little square. The hypotenuse is the one side that doesn't touch it.";
+  const GEN = {
+    tap(lv) {
+      const t = makeTri2(lv), alt = lv > 0.5 && Math.random() < 0.55;
+      return {
+        t,
+        kind: "tap",
+        ask: "Tap the hypotenuse",
+        view: { clickable: true, angle: Math.random() < 0.5, alt },
+        answer: "h",
+        reveal: { good: "h", labels: ["h"], alt },
+        explain: "The hypotenuse is opposite the right-angle square, and it's the longest side." + (alt ? " The dashed line is a height drawn inside the triangle, not one of its sides." : ""),
+        hint: HINT_HYP
+      };
+    },
+    spot(lv) {
+      const t = makeTri2(lv), arrow = Math.random() < 0.4 ? "h" : pick(["a", "b"]);
+      return {
+        t,
+        kind: "choice",
+        ask: "Is the arrow pointing at the hypotenuse?",
+        view: { arrow, angle: Math.random() < 0.5 },
+        options: [["yes", "Hypotenuse"], ["no", "Not the hypotenuse"]],
+        answer: arrow === "h" ? "yes" : "no",
+        reveal: { arrow, good: "h", labels: ["h"] },
+        explain: arrow === "h" ? "It's across from the right angle, so it is the hypotenuse." : "That side touches the right-angle square, so it can't be the hypotenuse.",
+        hint: HINT_HYP
+      };
+    },
+    name(lv) {
+      const t = makeTri2(lv), arrow = pick(["h", "a", "b", "a", "b"]);
+      return {
+        t,
+        kind: "choice",
+        ask: "Name the side the arrow points at, using the yellow angle",
+        view: { arrow, angle: true },
+        options: [["hyp", "Hypotenuse"], ["opp", "Opposite"], ["adj", "Adjacent"]],
+        answer: t.role[arrow],
+        reveal: { arrow, angle: true, good: arrow, labels: ["h", "a", "b"] },
+        explain: "Hypotenuse: across from the right angle. Opposite: across from the yellow angle. Adjacent: touches the yellow angle but isn't the hypotenuse.",
+        hint: "Find the square corner first: the side across from it is the hypotenuse. Then stand on the yellow angle: the side you can't touch is the opposite."
+      };
+    },
+    letters(lv) {
+      const t = letter2(makeTri2(lv)), L = t.L, hn = sname(t, "h");
+      const sub = lv < 0.25 ? "hyp" : pick(["hyp", "opp", "adj", "right", lv > 0.45 ? "len" : "opp", lv > 0.6 ? "nomark" : "adj", lv > 0.7 ? "len" : "hyp"]);
+      const q = { t, kind: "choice", view: { L: 1 }, options: sideOpts(t), answer: "h", reveal: { L: 1 }, hint: "Name a side by the letters at its two ends. Find the right angle first." };
+      if (sub === "hyp") {
+        q.ask = "Which side is the hypotenuse?";
+        q.explain = "The right angle is at ".concat(L.C, ", so the hypotenuse is the side that doesn't touch ").concat(L.C, ": ").concat(hn, ".");
+        q.reveal = { L: 1, good: "h", labels: ["h"] };
+      }
+      if (sub === "opp" || sub === "adj") {
+        const X = L[t.M], ans = sub === "opp" ? t.M === "A" ? "b" : "a" : t.M === "A" ? "a" : "b";
+        q.ask = "Which side is ".concat(sub === "opp" ? "opposite" : "adjacent to", " angle ").concat(X, "?");
+        q.answer = ans;
+        q.view.angle = lv < 0.6;
+        q.reveal = { L: 1, angle: true, good: ans, labels: ["h", "a", "b"] };
+        q.explain = sub === "opp" ? "Stand at angle ".concat(X, ". The opposite side is the one you can't touch: ").concat(sname(t, ans), ".") : "Two sides touch angle ".concat(X, ". One is the hypotenuse (").concat(hn, "), so the adjacent side is ").concat(sname(t, ans), ".");
+        q.hint = "Put your finger on ".concat(X, ". The opposite side is across from it. The adjacent side touches it and isn't the hypotenuse.");
+      }
+      if (sub === "right") {
+        q.ask = "Which angle is the right angle?";
+        q.options = shuffle(["A", "B", "C"].map((k) => ["v" + k, "Angle " + L[k]]));
+        q.answer = "vC";
+        q.reveal = { L: 1, ring: "C" };
+        q.explain = "The square marker sits in the corner at ".concat(L.C, ".");
+        q.hint = "Look for the little square in a corner.";
+      }
+      if (sub === "nomark") {
+        q.ask = "Angle ".concat(L.C, " = 90\xB0. Which side is the hypotenuse?");
+        q.view.marker = false;
+        q.reveal = { L: 1, marker: false, good: "h", labels: ["h"] };
+        q.explain = "Angle ".concat(L.C, " is the right angle, so the hypotenuse is opposite it: ").concat(hn, ".");
+      }
+      if (sub === "len") {
+        const tr = pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29], [2.5, 6, 6.5], [1.2, 1.6, 2]]), u = pick(["cm", "m", "mm"]);
+        const legs = slen(t, "a") >= slen(t, "b") ? ["a", "b"] : ["b", "a"], scale = lv > 0.75;
+        const T = { h: tr[2] + " " + u };
+        if (scale && Math.random() < 0.5) {
+          T[legs[0]] = tr[0] + " " + u;
+          T[legs[1]] = tr[1] + " " + u;
+        } else {
+          T[legs[0]] = tr[1] + " " + u;
+          T[legs[1]] = tr[0] + " " + u;
+        }
+        q.ask = "This triangle is right-angled. Which side is the hypotenuse?";
+        q.view = { L: 1, marker: false, sideTexts: T, note: scale ? "Not drawn to scale" : "" };
+        q.reveal = __spreadProps(__spreadValues({}, q.view), { good: "h" });
+        q.explain = "The hypotenuse is always the longest side: ".concat(hn, " = ").concat(T.h, ".");
+        q.hint = "No square this time. Which side is longest? Use the numbers.";
+      }
+      return q;
+    },
+    context(lv) {
+      const S2 = pick(SCENES), t = makeTri2(lv, { rot: 0, a: S2.a(), b: S2.b(), noShrink: true, dy: S2.dy || 0, fill: S2.fill });
+      setM2(t, S2.key === "tv" ? pick(["A", "B"]) : "A");
+      const sub = lv < 0.35 ? "hyp" : pick(["hyp", "opp", "adj"]), ans = sub === "hyp" ? "h" : Object.keys(t.role).find((k) => t.role[k] === sub);
+      const base = { scene: S2.key, fop: S2.fop, stroke: S2.stroke, dash: S2.dash };
+      return {
+        t,
+        kind: "choice",
+        ask: sub === "hyp" ? S2.ask : "".concat(S2.ask2, " Using the marked angle, which length is ").concat(sub === "opp" ? "opposite" : "adjacent", "?"),
+        view: __spreadProps(__spreadValues({}, base), { angle: sub !== "hyp" }),
+        options: shuffle(["h", "a", "b"].map((s) => [s, S2.w[s]])),
+        answer: ans,
+        reveal: __spreadProps(__spreadValues({}, base), { angle: sub !== "hyp", good: ans, labels: sub === "hyp" ? ["h"] : ["h", "a", "b"] }),
+        explain: sub === "hyp" ? "The right angle is where ".concat(S2.corner, ". ").concat(S2.w.h, " is across from it, so it's the hypotenuse.") : sub === "opp" ? "From the marked angle, ".concat(S2.w[ans].toLowerCase(), " is across the triangle, so it's opposite.") : "".concat(S2.w[ans], " touches the marked angle and isn't the hypotenuse, so it's adjacent."),
+        hint: "Spot the right angle first: where does something upright meet something flat?"
+      };
+    },
+    angles(lv) {
+      const right = Math.random() < 0.55;
+      let z;
+      if (right) z = 90;
+      else if (lv > 0.55 && Math.random() < 0.6) z = pick([84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95]);
+      else {
+        do
+          z = ri(40, 125);
+        while (z >= 84 && z <= 96);
+      }
+      let x, y;
+      do {
+        x = ri(22, 180 - z - 22);
+        y = 180 - z - x;
+      } while (y < 20 || x === 90 || y === 90);
+      const t = letter2(angleTri2({ A: x, B: y, C: z }, lv)), L = t.L, hn = sname(t, "h");
+      const show3 = lv < 0.4 ? ["C", "A"] : shuffle(["A", "B", "C"]).slice(0, 2), hid = ["A", "B", "C"].find((k) => !show3.includes(k));
+      const at = {};
+      for (const k of show3) at[k] = t.ang[k] + "\xB0";
+      const all = { A: t.ang.A + "\xB0", B: t.ang.B + "\xB0", C: t.ang.C + "\xB0" };
+      const opts = sideOpts(t);
+      opts.push(["none", "Not right-angled"]);
+      let ex = hid === "C" || !show3.includes("C") ? "Angles add up to 180\xB0, so angle ".concat(L[hid], " = 180 \u2212 ").concat(t.ang[show3[0]], " \u2212 ").concat(t.ang[show3[1]], " = ").concat(t.ang[hid], "\xB0. ") : "";
+      ex += right ? "Angle ".concat(L.C, " is 90\xB0, so the hypotenuse is opposite it: ").concat(hn, ".") : "No angle is exactly 90\xB0, so there's no right angle and no hypotenuse.";
+      return {
+        t,
+        kind: "choice",
+        ask: "No square marker here. Is it right-angled? If it is, which side is the hypotenuse?",
+        view: { L: 1, marker: false, angTexts: at },
+        options: opts,
+        answer: right ? "h" : "none",
+        reveal: { L: 1, marker: right, angTexts: all, angHot: hid, good: right ? "h" : null, labels: right ? ["h"] : [] },
+        explain: ex,
+        hint: "Angles in a triangle add up to 180\xB0. Work out the missing one. Is any angle exactly 90\xB0?"
+      };
+    }
+  };
+  const SCENES = [
+    { key: "ladder", a: () => rnd(0.32, 0.55), b: () => 1, fop: 0.18, dy: -6, ask: "A ladder leans against a wall. Which length is the hypotenuse?", ask2: "A ladder leans against a wall.", corner: "the wall meets the ground", w: { h: "The ladder", a: "Distance from the wall", b: "Height up the wall" } },
+    { key: "ramp", a: () => 1, b: () => rnd(0.22, 0.4), fill: "#c58b4a", dy: -8, ask: "A wheelchair ramp goes up to a door. Which length is the hypotenuse?", ask2: "A wheelchair ramp goes up to a door.", corner: "the back of the ramp meets the ground", w: { h: "The sloping surface", a: "The base along the ground", b: "The height of the ramp" } },
+    { key: "kite", a: () => rnd(0.7, 1.1), b: () => 1, fop: 0.12, dash: { b: true }, dy: 6, ask: "Someone flies a kite. Which length is the hypotenuse?", ask2: "Someone flies a kite.", corner: "the height line meets the ground", w: { h: "The kite string", a: "Distance along the ground", b: "Height of the kite" } },
+    { key: "tv", a: () => 1, b: () => 0.5625, fop: 0, stroke: "#e8eaed", dy: -12, ask: "TV sizes are measured corner to corner. Which length is the hypotenuse?", ask2: "A TV screen is split into a right-angled triangle.", corner: "the bottom corner of the screen is", w: { h: "The diagonal", a: "The width", b: "The height" } }
+  ];
+  GEN.mixed = (lv) => {
+    const k = pick(lv < 0.3 ? ["tap", "spot", "name", "letters"] : ["tap", "spot", "name", "letters", "context", "angles", "letters", "context", "angles"]);
+    const q = GEN[k](lv);
+    q.type = k;
+    return q;
+  };
+  const MODES = {
+    tap: { name: "Tap it", lv: "Level 1", desc: "Click the hypotenuse. Watch out for dashed lines later on." },
+    spot: { name: "Arrow check", lv: "Level 2", desc: "The arrow points at a side. Is it the hypotenuse?" },
+    name: { name: "Hyp, opp or adj?", lv: "Level 3", desc: "Name the side from the yellow angle. Ready for SOHCAHTOA." },
+    letters: { name: "Letters and lengths", lv: "Level 4", desc: "Name sides like PQ. Some have no square, just lengths or a 90\xB0 clue." },
+    context: { name: "Real life", lv: "Level 5", desc: "Ladders, ramps, kites and TV screens. Find the hypotenuse in the picture." },
+    angles: { name: "Right-angled or not?", lv: "Level 6", desc: "No square marker. Use the angles to decide, then find the hypotenuse." },
+    mixed: { name: "Boss round", lv: "All levels", desc: "Everything shuffled together, getting harder as you go.", boss: 1 }
+  };
+  const TYPE_NAMES = { tap: "Tap it", spot: "Arrow check", name: "Hyp, opp or adj", letters: "Letters and lengths", context: "Real life", angles: "Right-angled or not" };
+  let sound = true, ac = null;
+  const S = { mode: "tap", teams: 0, n: 10, timer: 0 };
+  try {
+    Object.assign(S, JSON.parse(localStorage.getItem("whichside") || "{}"));
+  } catch (e) {
+  }
+  $("modes").addEventListener("click", (e) => {
+    const c = e.target.closest(".card");
+    if (!c) return;
+    S.mode = c.dataset.m;
+    save2();
+    for (const b of $("modes").children) b.setAttribute("aria-pressed", b === c);
+  });
+  $("modes").addEventListener("dblclick", (e) => {
+    if (e.target.closest(".card")) start2();
+  });
+  for (const g of document.querySelectorAll(".seg")) g.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    S[g.dataset.k] = +b.dataset.v;
+    save2();
+    syncSeg2();
+  });
+  $("start").onclick = start2;
+  let G = null;
+  $("next").onclick = next2;
+  $("svg").addEventListener("click", (e) => {
+    const s = e.target.closest(".side");
+    if (s && !G.locked) resolve2(s.dataset.s);
+  });
+  $("svg").addEventListener("keydown", (e) => {
+    const s = e.target.closest(".side");
+    if (s && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      resolve2(s.dataset.s);
+    }
+  });
+  $("answers").addEventListener("click", (e) => {
+    const b = e.target.closest(".ans");
+    if (b && !G.locked) resolve2(b.dataset.v);
+  });
+  $("hint").onclick = () => {
+    $("msg").textContent = G.q.hint;
+  };
+  document.addEventListener("keydown", (e) => {
+    var _a, _b;
+    if ($("game").hidden || ((_b = (_a = e.target).closest) == null ? void 0 : _b.call(_a, ".side"))) return;
+    if (G.locked && (e.key === "Enter" || e.key === " ") && document.activeElement !== $("next")) {
+      e.preventDefault();
+      next2();
+      return;
+    }
+    const n = +e.key, bs = $("answers").children;
+    if (!G.locked && n >= 1 && n <= bs.length) resolve2(bs[n - 1].dataset.v);
+  });
+  $("snd").onclick = () => {
+    sound = !sound;
+    setSnd2();
+  };
+  $("full").onclick = () => {
+    try {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {
+      });
+    } catch (e) {
+    }
+  };
+  $("home").onclick = () => {
+    clearG2();
+    menu2();
+  };
+  $("again").onclick = start2;
+  $("menuBtn").onclick = menu2;
+  setSnd2();
+  menu2();
+}
+</script>
+</body>
+</html>

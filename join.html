@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<!-- Which Side? Copyright (c) 2026 Ken Odaro. Released 30 November 2026 under the MIT licence (see LICENSE). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#0078d4">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Which Side? Join a game</title>
+<link rel="stylesheet" href="core.css">
+<style>
+.wrap{max-width:640px;padding-top:10px}
+.panel{background:var(--paper);border:3px solid var(--line);border-radius:6px;padding:20px}
+.field{display:block;margin:14px 0}
+.field span{display:block;font-weight:700;font-size:15px;color:var(--soft);margin-bottom:6px}
+.field input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:800 24px Archivo,system-ui,sans-serif;padding:0 14px}
+.field input:focus{outline:3px solid var(--hot);outline-offset:2px}
+.field input.pinin{letter-spacing:.2em;font-variant-numeric:tabular-nums}
+.go{width:100%;justify-content:center;min-height:58px;font-size:20px}
+.err{color:var(--bad);font-weight:700;min-height:1.5em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0 10px;border-bottom:3px solid var(--line);margin-bottom:12px;font-weight:700}
+.top .me{display:flex;gap:8px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wait{text-align:center;padding:40px 10px}
+.wait .big{font-size:clamp(34px,10vw,52px);margin:10px 0;overflow-wrap:anywhere}
+.wait p{font-size:18px;color:var(--soft);margin:6px 0}
+.dots i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--hot);margin:18px 5px 0;animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-10px)}}
+.stage{height:auto;aspect-ratio:640/420;min-height:0}
+.ask{font-size:20px}
+.verdict{border-radius:6px;padding:18px;color:#fff;text-align:center;margin-bottom:12px}
+.verdict.ok{background:var(--ok)}.verdict.no{background:var(--bad)}.verdict.none{background:var(--soft)}
+.verdict .big{font-size:44px;margin-top:4px}
+.verdict p{margin:6px 0 0;font-size:17px}
+.rank{display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin:12px 0}
+.locked{opacity:.55;pointer-events:none}
+.stage.slim{height:10px;aspect-ratio:auto;min-height:0;border:0;box-shadow:none;background:var(--grid)}
+.pinok{font-style:normal;color:var(--ok);font-weight:600;margin-left:6px;display:inline-flex;gap:4px;align-items:center}
+.loader{display:grid;justify-items:center;gap:4px;margin:22px 0 8px;color:var(--soft);font-weight:600;font-size:15px}
+.loader svg{width:150px;height:120px;overflow:visible}
+.loader .spin{transform-origin:75px 62px;animation:tspin 9s cubic-bezier(.6,0,.4,1) infinite}
+.loader .hyp{stroke-dasharray:14 10;animation:trace 1s linear infinite}
+.loader .pt{animation:blink 2.25s ease-in-out infinite}
+@keyframes tspin{0%,8%{transform:rotate(0)}25%,33%{transform:rotate(90deg)}50%,58%{transform:rotate(180deg)}75%,83%{transform:rotate(270deg)}100%{transform:rotate(360deg)}}
+@keyframes trace{to{stroke-dashoffset:-24}}
+@keyframes blink{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.loader .spin,.loader .hyp,.loader .pt{animation:none}}
+
+.ans.mine{outline:4px solid var(--hot);outline-offset:2px;opacity:1}
+.mini{display:grid;gap:6px;margin-top:12px}
+.mini div{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid var(--grid);padding:6px 0;font-weight:700;font-size:17px}
+.mini div.you{color:var(--hot)}
+.ldr{background:var(--btn);color:var(--btnink);border-radius:6px;padding:22px;text-align:center}
+.ldr .big{font-size:72px}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="join">
+  <h1 style="font-size:clamp(34px,10vw,48px);margin:12px 0 16px">Which side?</h1>
+  <form class="panel" id="jform" autocomplete="off" onsubmit="return false">
+    <label class="field"><span>Game PIN <em class="pinok" id="pinok" hidden><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M176.49,95.51a12,12,0,0,1,0,17l-56,56a12,12,0,0,1-17,0l-24-24a12,12,0,1,1,17-17L112,143l47.51-47.52A12,12,0,0,1,176.49,95.51ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Z"/></svg> filled in from the QR code</em></span><input id="pinIn" class="pinin" inputmode="numeric" pattern="\d{6}" maxlength="6" required placeholder="123456"></label>
+    <label class="field"><span>Your name or nickname</span><input id="nameIn" maxlength="16" required placeholder="Name or nickname"></label>
+    <div class="err" id="jerr"></div>
+    <button class="go hot" id="jbtn"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M144.49,136.49l-40,40a12,12,0,0,1-17-17L107,140H24a12,12,0,0,1,0-24h83L87.51,96.49a12,12,0,0,1,17-17l40,40A12,12,0,0,1,144.49,136.49ZM200,28H136a12,12,0,0,0,0,24h52V204H136a12,12,0,0,0,0,24h64a12,12,0,0,0,12-12V40A12,12,0,0,0,200,28Z"/></svg> Join game</button>
+    <p class="note">Pick a name or nickname your teacher will recognise. Rude names get removed.</p>
+    <p class="note" id="privacy">Your teacher sees your name, answers and score for this game. Saved results are deleted after a set time.</p>
+  </form>
+  <footer class="credit" style="text-align:center">Which Side? v1.0 · Made by Ken Odaro · © 2026 · Free to use under the MIT licence</footer>
+  <div class="loader" aria-hidden="true"><svg viewBox="0 0 150 120"><g class="spin"><polygon points="35,95 115,95 35,30" fill="#0078d4" fill-opacity=".14"/><line x1="35" y1="95" x2="115" y2="95" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><line x1="35" y1="95" x2="35" y2="30" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M35,83 h12 v12" fill="none" stroke="var(--ink)" stroke-width="2.5"/><line class="hyp" x1="35" y1="30" x2="115" y2="95" stroke="#0078d4" stroke-width="6" stroke-linecap="round"/></g></svg><span class="pt">Which side is the hypotenuse?</span></div>
+</section>
+
+<section id="game" hidden>
+  <div class="top"><span class="me"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20ZM79.57,196.57a60,60,0,0,1,96.86,0,83.72,83.72,0,0,1-96.86,0ZM100,120a28,28,0,1,1,28,28A28,28,0,0,1,100,120ZM194,179.94a83.48,83.48,0,0,0-29-23.42,52,52,0,1,0-74,0,83.48,83.48,0,0,0-29,23.42,84,84,0,1,1,131.9,0Z"/></svg> <span id="meName"></span></span><span class="pill" id="meScore"></span></div>
+  <div id="view"></div>
+</section>
+
+</div>
+<script>
+window.onerror = function(m) {
+  var e = document.getElementById("jerr");
+  if (e) e.textContent = "This phone browser hit a problem (" + m + "). Open the link in Chrome or Safari and try again.";
+};
+</script>
+<script src="core.js?v=4"></script>
+<script>
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+{
+  let coachReveal2 = function(me, q2) {
+    const done = st.qi + 1, acc = me.correct / done, base = me.pts - Math.min(Math.max(me.streak - 1, 0), 5) * 50;
+    if (me.ok) {
+      let t;
+      if (me.streak >= 5) t = pickOne(["Unstoppable. ".concat(me.streak, " in a row!"), "".concat(me.streak, " straight. Absolute machine.")]);
+      else if (me.streak >= 3) t = pickOne(["You're on fire!", "Hat-trick and counting!", "Hot streak. Keep it rolling."]);
+      else if (prevOk === false) t = pickOne(["That's the comeback!", "Bounced straight back. Love that.", "See? You've got this."]);
+      else if (base >= 900) t = pickOne(["Lightning fast!", "Quick and correct. Sharp.", "Speedy. That earns top points."]);
+      else t = pickOne(["Nice one.", "Spot on.", "Sharp eyes.", "Textbook.", "You know your hypotenuse."]);
+      const s = me.rank === 1 ? "You're top of the class right now." : me.rank <= 3 && st.players >= 4 ? "Podium place. Stay sharp." : acc >= 0.7 ? "Great accuracy so far." : "Keep stacking them up.";
+      return { warm: false, t, s };
+    }
+    if (me.v == null) return { warm: true, t: "Get your answer in early!", s: "Faster answers score more. Trust your first look." };
+    if (acc >= 0.6) return { warm: true, t: pickOne(["Small slip. You've been doing great.", "Shake it off. The next one counts.", "Even the best miss one. Reset and go."]), s: "Tip: " + q2.hint };
+    return { warm: true, t: pickOne(["Keep going, you're learning.", "Every miss teaches you something.", "Don't give up. The next one is yours.", q2.custom ? "Take a breath and read the next one carefully." : "Slow down and find the square first."]), s: "Tip: " + q2.hint };
+  }, coachBoard2 = function(me, mv, end) {
+    const acc = me.correct / (st.qi + 1), podium = st.players >= 4 && me.rank <= 3 && me.score > 0, top = me.rank === 1 && me.score > 0;
+    if (end) {
+      if (top) return ["Champion!", "Top of the class. Brilliant work.", 0];
+      if (podium) return ["Podium finish!", "You beat most of the class. Well played.", 0];
+      if (me.correct === 0) return ["Thanks for playing", "Tough round. A few goes on solo practice and you'll be ready next time.", 1];
+      if (acc >= 0.7) return ["Great accuracy", "".concat(me.correct, " out of ").concat(st.n, " correct. Answer a bit faster next time and you'll climb."), 0];
+      return ["Well played", "".concat(me.correct, " out of ").concat(st.n, " correct. Try solo practice to sharpen up for next time."), 1];
+    }
+    if (me.score === 0) return ["Plenty left to play for", st.mode === "custom" ? "One good streak changes everything. Read each question twice." : "One good streak changes everything. Find the square, look straight across.", 1];
+    if (top) return ["Top of the class", "Everyone's chasing you. Defend it!", 0];
+    if (mv >= 2) return ["Climbing fast!", "Up ".concat(mv, " places. Keep that energy."), 0];
+    if (podium) return ["Podium place", "Stay sharp and you'll hold it.", 0];
+    if (acc < 0.5) return ["Keep pushing", st.mode === "custom" ? "Slow down a touch and check every option before you tap." : "Slow down a touch and find the right-angle square first.", 1];
+    return ["Steady progress", "Answer a little quicker to grab more points and push for the top 3.", 0];
+  }, enter2 = function() {
+    $("join").hidden = true;
+    $("game").hidden = false;
+    $("meName").textContent = P.name;
+    poll();
+  }, leave2 = function(msg) {
+    clearTimeout(pollT);
+    try {
+      localStorage.removeItem("ws_player");
+    } catch (e) {
+    }
+    P = null;
+    shown = "";
+    $("game").hidden = true;
+    $("join").hidden = false;
+    $("jerr").textContent = msg || "";
+    $("pinIn").value = urlPin;
+  }, render2 = function() {
+    const me = st.me;
+    $("meScore").textContent = me.score + " pts";
+    const key = st.phase + ":" + st.qi + (st.phase === "question" && me.answered ? ":a" : "");
+    if (key === shown) {
+      tickTimer2();
+      return;
+    }
+    shown = key;
+    const V = $("view");
+    if (st.phase === "lobby") {
+      V.innerHTML = '<div class="wait"><p>You\'re in</p><div class="big">'.concat(esc(me.name), '</div><p>Look for your name on the board. The game starts soon.</p><div class="loader">').concat(LOADER, "</div></div>");
+      return;
+    }
+    if (st.phase === "question") {
+      q = question(st.mode, st.seed, st.qi, st.n, st.cq);
+      if (me.answered) {
+        V.innerHTML = '<div class="wait"><div class="big">Locked in</div><p>Waiting for everyone else.</p><div class="loader">'.concat(LOADER, "</div></div>");
+        return;
+      }
+      V.innerHTML = '<div class="askbar"><div class="ask">'.concat(esc(q.ask), '</div><div class="qno">').concat(st.qi + 1, "/").concat(st.n, "</div></div>\n      ").concat(q.custom ? q.img ? '<div class="stage">'.concat(WS.customStage(q, imgURL(), false), '<div class="tbar" id="tbar"></div></div>') : '<div class="stage slim"><div class="tbar" id="tbar"></div></div>' : '<div class="stage"><svg id="svg" viewBox="0 0 640 420" role="img" aria-label="Triangle">'.concat(draw(q.t, __spreadProps(__spreadValues({}, q.view), { clickable: q.kind === "tap" })), '</svg><div class="tbar" id="tbar"></div></div>'), '\n      <div class="answers" id="answers">').concat((q.options || []).map(([v, t]) => '<button class="ans" data-v="'.concat(esc(v), '">').concat(esc(t), "</button>")).join(""), "</div>");
+      if ($("svg")) $("svg").addEventListener("click", (e) => {
+        const s = e.target.closest(".side");
+        if (s) send(s.dataset.s);
+      });
+      $("answers").addEventListener("click", (e) => {
+        const b = e.target.closest(".ans");
+        if (b) {
+          b.classList.add("mine");
+          send(b.dataset.v);
+        }
+      });
+      tickTimer2();
+      return;
+    }
+    if (st.phase === "reveal") {
+      q = question(st.mode, st.seed, st.qi, st.n, st.cq);
+      beep(!!me.ok);
+      const cls = me.v == null ? "none" : me.ok ? "ok" : "no";
+      const head = me.v == null ? "No answer" : me.ok ? "+" + me.pts : "Not quite";
+      const sub = me.ok ? me.streak >= 2 ? "".concat(me.streak, " in a row") : "Correct" : me.v == null ? "Too slow this time" : q.custom ? "The right answer is in green" : "Look at the green side";
+      const c = coachReveal2(me, q);
+      prevOk = me.v == null ? false : !!me.ok;
+      const bad = ["h", "a", "b", "alt"].includes(me.v) && !me.ok ? me.v : null;
+      V.innerHTML = '<div class="verdict '.concat(cls, ' pop"><div class="big" id="vbig">').concat(head, "</div><p>").concat(sub, "</p>").concat(me.ok && me.streak >= 3 ? '<span class="badge pop" style="animation-delay:.5s">'.concat(FIRE, " On fire</span>") : "", "</div>\n      ").concat(coachBox(c.warm, c.t, c.s), "\n      ").concat(q.custom ? "".concat(q.ask ? '<p style="font-size:17px;font-weight:600;margin:0 0 8px">'.concat(esc(q.ask), "</p>") : "").concat(q.img ? '<div class="stage">'.concat(WS.customStage(q, imgURL(), false), "</div>") : "", '\n        <div class="answers">').concat(q.options.map(([v, t]) => '<div class="ans '.concat(v === q.answer ? "right" : v === me.v ? "wrong" : "", '">').concat(esc(t), "</div>")).join(""), "</div>") : '<div class="stage"><svg viewBox="0 0 640 420" role="img" aria-label="Answer">'.concat(draw(q.t, __spreadProps(__spreadValues({}, q.reveal), { badSide: bad })), '</svg></div>\n      <p style="font-size:17px">').concat(me.ok ? "" : esc(q.explain), "</p>"), '\n      <div class="rank"><span>You\'re ').concat(ord(me.rank), " of ").concat(st.players, "</span><span>").concat(me.score, " pts</span></div>");
+      if (me.ok) {
+        WS.confetti(me.rank === 1 ? 180 : 90);
+        WS.countUp($("vbig"), 0, me.pts, 900);
+        setTimeout(() => {
+          $("vbig") && ($("vbig").textContent = "+" + me.pts);
+        }, 950);
+      }
+      return;
+    }
+    if (st.phase === "board" || st.phase === "end") {
+      const end = st.phase === "end";
+      const mv = lastRank ? lastRank - me.rank : 0;
+      lastRank = me.rank;
+      V.innerHTML = '<div class="ldr"><div>'.concat(end ? "Final position" : "Your position", '</div><div class="big pop">').concat(ord(me.rank), "</div><div>").concat(me.score, " pts \xB7 out of ").concat(st.players, " players</div>").concat(mv > 0 ? '<div class="badge pop" style="background:#107c10;animation-delay:.4s">'.concat(UP, " Up ").concat(mv, " place").concat(mv > 1 ? "s" : "", "</div>") : mv < 0 ? '<div class="badge pop" style="background:#a4262c;animation-delay:.4s">'.concat(DOWN, " Down ").concat(-mv, "</div>") : "", '</div>\n      <div style="margin-top:12px">').concat(((cb) => coachBox(cb[2], cb[0], cb[1], 0.5))(coachBoard2(me, mv, end)), '</div>\n      <div class="mini">').concat((st.top || []).map((r) => '<div class="'.concat(r.name === me.name ? "you" : "", '"><span>').concat(r.rank, ". ").concat(esc(r.name), "</span><span>").concat(r.score, "</span></div>")).join(""), "</div>\n      ").concat(end ? '<p class="note" style="text-align:center">Thanks for playing. Your teacher has the full results.</p>' : '<p class="note" style="text-align:center">Next question coming up. Eyes on the board.</p>');
+      if (end) {
+        clearTimeout(pollT);
+        if (me.rank <= 3) WS.confetti(220);
+      } else if (me.rank === 1) WS.confetti(100);
+    }
+  }, tickTimer2 = function() {
+    const bar = $("tbar");
+    if (!bar || st.phase !== "question") return;
+    const loop = () => {
+      if (!document.body.contains(bar)) return;
+      const left = Math.max(0, st.endsIn - (Date.now() - st.at));
+      bar.style.width = left / (st.timer * 1e3) * 100 + "%";
+      bar.classList.toggle("low", left < 3e3);
+      requestAnimationFrame(loop);
+    };
+    loop();
+  };
+  var coachReveal = coachReveal2, coachBoard = coachBoard2, enter = enter2, leave = leave2, render = render2, tickTimer = tickTimer2;
+  const { draw, question, IC, beep, $ } = WS;
+  const API = "api.php", ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+  let P = null, st = null, shown = "", q = null, pollT = null, busy = false, lastRank = null, prevOk = null;
+  const FIRE = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M177.62,159.6a52,52,0,0,1-34,34,12.2,12.2,0,0,1-3.6.55,12,12,0,0,1-3.6-23.45,28,28,0,0,0,18.32-18.32,12,12,0,0,1,22.9,7.2ZM220,144a92,92,0,0,1-184,0c0-28.81,11.27-58.18,33.48-87.28a12,12,0,0,1,17.9-1.33L107.07,74.5,127,19.89a12,12,0,0,1,18.94-5.12C168.2,33.25,220,82.85,220,144Zm-24,0c0-41.71-30.61-78.39-52.52-99.29l-20.21,55.4a12,12,0,0,1-19.63,4.5L80.71,82.36C67,103.38,60,124.06,60,144a68,68,0,0,0,136,0Z"/></svg>', UP = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M244,56v64a12,12,0,0,1-24,0V85l-75.51,75.52a12,12,0,0,1-17,0L96,129,32.49,192.49a12,12,0,0,1-17-17l72-72a12,12,0,0,1,17,0L136,135l67-67H168a12,12,0,0,1,0-24h64A12,12,0,0,1,244,56Z"/></svg>', DOWN = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M244,128v64a12,12,0,0,1-12,12H168a12,12,0,0,1,0-24h35l-67-67-31.51,31.52a12,12,0,0,1-17,0l-72-72a12,12,0,0,1,17-17L96,119l31.51-31.52a12,12,0,0,1,17,0L220,163V128a12,12,0,0,1,24,0Z"/></svg>', STAR = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z"/></svg>', BULB = '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M180,232a12,12,0,0,1-12,12H88a12,12,0,0,1,0-24h80A12,12,0,0,1,180,232Zm40-128a91.51,91.51,0,0,1-35.17,72.35A12.26,12.26,0,0,0,180,186v2a20,20,0,0,1-20,20H96a20,20,0,0,1-20-20v-2a12,12,0,0,0-4.7-9.51A91.57,91.57,0,0,1,36,104.52C35.73,54.69,76,13.2,125.79,12A92,92,0,0,1,220,104Zm-24,0a68,68,0,0,0-69.65-68C89.56,36.88,59.8,67.55,60,104.38a67.71,67.71,0,0,0,26.1,53.19A35.87,35.87,0,0,1,100,184h56.1A36.13,36.13,0,0,1,170,157.49,67.68,67.68,0,0,0,196,104Zm-20.07-5.32a48.5,48.5,0,0,0-31.91-40,12,12,0,0,0-8,22.62,24.31,24.31,0,0,1,16.09,20,12,12,0,0,0,23.86-2.64Z"/></svg>';
+  const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+  const imgURL = () => "api.php?a=img&pin=".concat(encodeURIComponent(P.pin), "&qi=").concat(st.qi);
+  const LOADER = document.querySelector(".loader").innerHTML;
+  const coachBox = (warm, t, s, delay = 0.25) => '<div class="coach'.concat(warm ? " warm" : "", ' pop" style="animation-delay:').concat(delay, 's">').concat(warm ? BULB : STAR, "<div><b>").concat(esc(t), "</b>").concat(s ? "<small>".concat(esc(s), "</small>") : "", "</div></div>");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  async function api(body) {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const raw = await r.text();
+    let j;
+    try {
+      j = JSON.parse(raw);
+    } catch (e) {
+      j = { error: "The server sent back something unexpected (HTTP ".concat(r.status, "). Check your internet connection and try again.") };
+    }
+    if (j.error) throw new Error(j.error);
+    return j;
+  }
+  const urlPin = new URLSearchParams(location.search).get("pin") || "";
+  api({ a: "about" }).then((r) => {
+    const d = r.retentionDays;
+    $("privacy").textContent = "Your teacher sees your name, answers and score for this game. " + (d ? "Saved results are deleted automatically after ".concat(d, " days.") : "Saved results are kept until your teacher deletes them.");
+  }).catch(() => {
+  });
+  try {
+    P = JSON.parse(localStorage.getItem("ws_player") || "null");
+  } catch (e) {
+  }
+  if (P && urlPin && P.pin !== urlPin) P = null;
+  if (P) {
+    enter2();
+  } else {
+    $("pinIn").value = urlPin;
+    $("pinok").hidden = !urlPin;
+    (urlPin ? $("nameIn") : $("pinIn")).focus();
+  }
+  $("pinIn").addEventListener("input", () => {
+    $("pinok").hidden = true;
+  });
+  $("jform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("jerr").textContent = "";
+    $("jbtn").disabled = true;
+    $("jbtn").lastChild.textContent = " Joining\u2026";
+    const pin = $("pinIn").value.replace(/\D/g, "");
+    try {
+      const r = await api({ a: "join", pin, name: $("nameIn").value });
+      P = __spreadValues({ pin }, r);
+      try {
+        localStorage.setItem("ws_player", JSON.stringify(P));
+      } catch (e2) {
+      }
+      enter2();
+    } catch (err) {
+      $("jerr").textContent = err.message || "Could not reach the game server. Check your internet connection.";
+    }
+    $("jbtn").disabled = false;
+    $("jbtn").lastChild.textContent = " Join game";
+  });
+  async function poll() {
+    clearTimeout(pollT);
+    if (!P) return;
+    try {
+      st = await api({ a: "state", pin: P.pin, id: P.id, token: P.token });
+      st.at = Date.now();
+      if (st.gone) {
+        leave2(st.phase === "end" ? "That game has finished." : "You were removed from the game. Join again with a different name.");
+        return;
+      }
+      render2();
+    } catch (e) {
+      if (/not found/i.test(e.message)) {
+        leave2("That game has closed.");
+        return;
+      }
+    }
+    pollT = setTimeout(poll, st && st.phase === "question" ? 900 : 1500);
+  }
+  async function send(v) {
+    if (busy) return;
+    busy = true;
+    $("view").querySelectorAll(".answers,.stage").forEach((x) => x.classList.add("locked"));
+    try {
+      await api({ a: "answer", pin: P.pin, id: P.id, token: P.token, qi: st.qi, v });
+    } catch (e) {
+    }
+    busy = false;
+    poll();
+  }
+}
+</script>
+</body>
+</html>
